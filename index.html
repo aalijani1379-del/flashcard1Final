@@ -1,0 +1,2645 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Medical Flashcards</title>
+    <style>
+        :root { --bg: #f2f2f7; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Vazir', 'Tahoma', sans-serif; 
+            background-color: var(--bg); 
+            margin: 0; 
+            overflow-y: auto; 
+            overflow-x: hidden;
+            height: auto;
+            min-height: 100vh;
+            padding-bottom: 80px; /* فضای خالی پایین صفحه */
+        }
+
+        /* نوار بالا */
+        .status-bar { 
+            position: sticky; top: 0; width: 100%; height: 60px;
+            padding: 0 20px; background: rgba(255,255,255,0.95); 
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid #d1d1d6; display: flex; 
+            justify-content: space-between; align-items: center; z-index: 1000;
+            padding-top: env(safe-area-inset-top);
+        }
+        .counter { font-weight: bold; color: #007aff; background: #e5f1ff; padding: 6px 14px; border-radius: 18px; font-size: 0.9rem; }
+
+        /* کانتینر اصلی */
+        #card-container { 
+            width: 92%; max-width: 600px; margin: 20px auto; 
+            display: flex; flex-direction: column; gap: 30px; 
+        }
+
+        /* کارت ها */
+        .scene { 
+            width: 100%; 
+            position: relative; 
+            display: block !important;
+            /* ارتفاع توسط جاوااسکریپت ست میشود */
+            min-height: 200px; 
+            perspective: 1000px; 
+        }
+        
+        .card { 
+            width: 100%; height: 100%; 
+            position: relative; 
+            transition: transform 0.6s; 
+            transform-style: preserve-3d; 
+            cursor: pointer; 
+        }
+        .card.is-flipped { transform: rotateY(180deg); }
+
+        .card-face { 
+            position: absolute; width: 100%; 
+            /* نکته کلیدی: ارتفاع 100% و حذف اسکرول */
+            height: 100%; 
+            backface-visibility: hidden; -webkit-backface-visibility: hidden; 
+            
+            overflow: hidden; /* حذف اسکرول داخلی */
+            
+            border-radius: 20px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08); 
+            padding: 25px 20px 40px 20px; /* پدینگ بیشتر */
+            background: white; 
+            border-top: 6px solid #ccc;
+        }
+
+        /* رنگ بندی */
+        .scene:nth-child(4n+1) .card-face { border-color: #007aff; } .scene:nth-child(4n+1) h3 { color: #005bb5; }
+        .scene:nth-child(4n+2) .card-face { border-color: #af52de; } .scene:nth-child(4n+2) h3 { color: #8f34b8; }
+        .scene:nth-child(4n+3) .card-face { border-color: #34c759; } .scene:nth-child(4n+3) h3 { color: #248a3d; }
+        .scene:nth-child(4n+4) .card-face { border-color: #ff9500; } .scene:nth-child(4n+4) h3 { color: #cc7700; }
+
+        .card-back { background: #fff; transform: rotateY(180deg); }
+
+        h3 { margin-top: 0; font-size: 1.15rem; border-bottom: 1px solid #eee; padding-bottom: 12px; line-height: 1.4; }
+        p { line-height: 1.7; color: #333; font-size: 1rem; margin-bottom: 15px; }
+        
+        .rx-box { 
+            background: #fffbe6; border: 1px solid #ffe58f; border-right: 4px solid #ffc107; 
+            padding: 12px; border-radius: 8px; font-family: 'Consolas', monospace; 
+            direction: ltr; text-align: left; margin: 15px 0; font-size: 0.95rem; color: #333;
+        }
+
+        .btn-copy { 
+            position: absolute; top: 15px; left: 15px; 
+            background: #f0f0f0; border: 1px solid #ddd; padding: 6px 12px; 
+            border-radius: 15px; font-size: 0.8rem; cursor: pointer; color: #007aff;
+            z-index: 10; display: flex; align-items: center; gap: 5px; font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="status-bar">
+        <span style="font-weight:bold; color:#1c1c1e;">Medical List</span>
+        <div class="counter" id="counter">Loading...</div>
+    </div>
+    
+    <div id="card-container">
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. سوزش سر دل شبانه (The Fire Within)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Adult (35y)</span>
+                        <span class="tag">Gastro</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۳۵ ساله، کارمند بانک، با شکایت سوزش پشت جناغ سینه (Heartburn) که بعد از خوردن شام سنگین بدتر می‌شود و هنگام دراز کشیدن تشدید می‌یابد مراجعه کرده. سابقه مصرف سیگار دارد. کاهش وزن یا دیسفاژی (Dysphagia) ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>علائم حیاتی نرمال. معاینه شکم نرمال، تندرنس اپی‌گاستر خفیف دارد اما گاردینگ ندارد.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص شما و مدیریت خط اول در مطب عمومی؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: بیماری ریفلاکس (GERD)</h3>
+                    <p><strong>Key Reasoning:</strong> سوزش رترواسترنال که با پوزیشن (دراز کشیدن) و غذا خوردن ارتباط دارد، علامت کلاسیک GERD است.</p>
+                    
+                    <h4>Differential Diagnosis (DDx):</h4>
+                    <ul>
+                        <li><strong>Angina Pectoris:</strong> درد قلبی معمولاً با فعالیت تشدید می‌شود، نه غذا/پوزیشن (هرچند در افراد ریسک بالا باید با نوار قلب رد شود).</li>
+                        <li><strong>Peptic Ulcer Disease:</strong> درد معمولاً گرسنگی-محور است (Duodenal) یا بلافاصله با غذا بدتر می‌شود اما سوزش رترواسترنال کمتر غالب است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li><strong>Labs:</strong> در غیاب علائم هشدار (Red flags: سن &gt;۵۰، کاهش وزن، کم‌خونی، دیسفاژی) نیاز به آندوسکوپی یا تست H.Pylori در مرحله اول نیست.</li>
+                        <li><strong>Advice:</strong> کاهش وزن، عدم دراز کشیدن تا ۳ ساعت بعد غذا، ترک سیگار، پرهیز از غذای چرب/تند.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran):</h4>
+                    <p>خط اول درمان تجربی با PPI برای ۴-۸ هفته است. فرمولاسیون‌های ایرانی امپرازول و پنتوپرازول کیفیت قابل قبولی دارند.</p>
+
+                    <div class="rx-box">
+                        Cap Omeprazole 20 mg <br>
+                        No: 28 <br>
+                        دستور: صبح‌ها نیم ساعت قبل از صبحانه میل شود.
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> در هر بیمار با درد قفسه سینه، حتی اگر تیپیک ریفلاکس است، اگر ریسک فاکتور قلبی دارد، حتماً ECG بگیرید (Silent MI).</p>
+                    <p><strong>Referral:</strong> عدم پاسخ به درمان بعد از ۸ هفته یا وجود علائم هشدار.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. نفخ و دل‌پیچه همیشگی (The Bloated Teacher)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Young Female</span>
+                        <span class="tag">IBS</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۲۶ ساله معلم، با شکایت دردهای کرامپی شکم و نفخ متناوب از ۶ ماه پیش. درد با اجابت مزاج بهتر می‌شود. دوره‌های یبوست و اسهال متناوب دارد. خون در مدفوع و تب ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>معاینه نرمال. تندرنس منتشر خفیف بدون ریباند.</p>
+                    <h4>Lab Data:</h4>
+                    <p>CBC, ESR, CRP نرمال. مدفوع از نظر انگل و خون مخفی منفی.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و نسخه دارویی رایج در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: سندروم روده تحریک‌پذیر (IBS-Mixed)</h3>
+                    <p><strong>Key Reasoning:</strong> معیارهای ROM IV: درد شکمی راجعه (حداقل ۱ روز در هفته در ۳ ماه اخیر) که با اجابت مزاج مرتبط است و تغییر در فرکانس/قوام مدفوع دارد. عدم وجود علائم هشدار (Alarm signs).</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Celiac Disease:</strong> با تست TTG IgA رد می‌شود (بخصوص اگر نفخ غالب است).</li>
+                        <li><strong>Giardiasis:</strong> در ایران شایع است، اما آزمایش مدفوع بیمار منفی بوده.</li>
+                    </ul>
+
+                    <h4>Management:</h4>
+                    <ul>
+                        <li>اطمینان بخشی (Reassurance) مهمترین بخش درمان است.</li>
+                        <li>رژیم غذایی: پرهیز از نفاخ‌ها (حبوبات، کلم). رژیم Low FODMAP.</li>
+                    </ul>
+
+                    <h4>Prescription (Iran Context):</h4>
+                    <p>در ایران "مبورین" و "دایمتین" خط اول درمان علامتی هستند. برای یبوست غالب، پودر پسیلیوم یا PEG اضافه می‌شود.</p>
+
+                    <div class="rx-box">
+                        1. Cap Mebeverine 135 mg (Colofac)<br>
+                        No: 30<br>
+                        دستور: ۲۰ دقیقه قبل از ناهار و شام<br><br>
+                        2. Pearl Dimethicone 180 mg<br>
+                        No: 20<br>
+                        دستور: هر ۸ ساعت (یا هنگام نفخ)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> برچسب IBS زدن به بیمار بالای ۵۰ سال که تازه علائمش شروع شده ممنوع است! (کولونوسکوپی لازم است).</p>
+                    <p><strong>Patient Ed:</strong> "این بیماری خطرناک نیست و به سرطان تبدیل نمی‌شود، اما با استرس تشدید می‌شود."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. درد گرسنگی (The Gnawing Pain)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Middle Age</span>
+                        <span class="tag">Infectious/GI</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۴۵ ساله با درد اپی‌گاستر که حالت "سوراخ کننده" دارد. درد موقع گرسنگی شدید می‌شود و با غذا خوردن موقتاً آرام می‌شود. سابقه مصرف طولانی NSAID ندارد.</p>
+                    <h4>Lab Data:</h4>
+                    <p>Urea Breath Test (UBT): Positive.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">رژیم درمان ریشه‌کنی H.Pylori در ایران (با توجه به مقاومت‌ها) چیست؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: H. Pylori Gastritis / Peptic Ulcer</h3>
+                    <p><strong>Key Reasoning:</strong> درد کلاسیک دوازدهه (Duodenal) که با گرسنگی بدتر می‌شود + تست UBT مثبت.</p>
+                    
+                    <h4>Antibiotic Resistance Alert:</h4>
+                    <p>در ایران مقاومت به <strong>کلاریترومایسین</strong> بالاست (&gt;۲۰-۳۰٪). بنابراین رژیم سه دارویی قدیمی (امپرازول+آموکسی+کلاریترو) دیگر خط اول <strong>نیست</strong>. رژیم چهار دارویی بیسموت (Quadruple Therapy) استاندارد طلایی فعلی است.</p>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>درمان ۱۴ روزه کامل ضروری است.</li>
+                        <li>تست تایید ریشه‌کنی (UBT یا Stool Ag) حداقل ۴ هفته بعد از پایان درمان انجام شود.</li>
+                    </ul>
+
+                    <div class="rx-box">
+                        1. Tab Pantoprazole 40 mg | No: 28 | صبح و شب نیم ساعت قبل غذا<br>
+                        2. Tab Bismuth Subcitrate 120 mg | No: 56 | دو عدد صبح، دو عدد شب قبل غذا<br>
+                        3. Tab Metronidazole 250 mg | No: 112 | هر ۶ ساعت دو عدد (بعد غذا)<br>
+                        4. Cap Amoxicillin 500 mg | No: 56 | هر ۱۲ ساعت دو عدد (یا تتراسایکلین هر ۶ ساعت)
+                    </div>
+                    <p style="font-size: 0.8rem; color: #666;">*نکته: برای راحتی بیمار (Compliance)، گاهی مترونیدازول ۵۰۰ هر ۱۲ ساعت و آموکسی ۱۰۰۰ هر ۱۲ ساعت تجویز می‌شود.</p>
+
+                    <p><strong>Don't Miss:</strong> اگر بیمار علائم خونریزی گوارشی (ملنا) دارد، درمان سرپایی ممنوع است -&gt; اعزام به اورژانس.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. اسهال حاد مسافرتی (The Traveler's Tummy)</h3>
+                    <div>
+                        <span class="tag">Urgent/Routine</span>
+                        <span class="tag">Young Adult</span>
+                        <span class="tag">Infectious</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>جوان ۲۲ ساله پس از بازگشت از شمال، دچار اسهال آبکی حجیم (۵-۶ بار در روز)، دل‌پیچه و تهوع شده است. تب خفیف دارد. خون در مدفوع ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>دهیدراتاسیون خفیف (مخاط خشک)، نبض ۱۰۰، فشار خون ۱۱۰/۷۰. شکم نرم.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">آیا آنتی‌بیوتیک لازم است؟ نسخه شما چیست؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: Acute Viral/Bacterial Gastroenteritis</h3>
+                    <p><strong>Key Reasoning:</strong> شروع حاد، اسهال آبکی بدون خون (Non-dysenteric). اکثر موارد ویروسی یا باکتریال خودمحدودشونده هستند.</p>
+
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Shigellosis (Dysentery):</strong> اسهال خونی + تب بالا + تنسموس (زورپیچ) -&gt; نیاز به سیپروفلوکساسین دارد.</li>
+                        <li><strong>Food Poisoning (Staph aureus):</strong> استفراغ غالب است و فاصله کوتاه (۲-۶ ساعت) بعد از غذا.</li>
+                    </ul>
+
+                    <h4>Management (Iran Context):</h4>
+                    <ul>
+                        <li><strong>Antibiotic?</strong> خیر. در اسهال آبکی بدون علائم سیستمیک شدید، آنتی‌بیوتیک (حتی مترونیدازول که اشتباهاً زیاد تجویز می‌شود) اندیکاسیون ندارد.</li>
+                        <li>فرهنگ بیمار در ایران تمایل شدید به "سرم زدن" دارد. اگر دهیدراتاسیون خفیف است، ORS ارجح است اما در صورت تهوع شدید، سرم رینگر کمک کننده است.</li>
+                    </ul>
+
+                    <div class="rx-box">
+                        1. ORS Sachet (پودر او آر اس) | No: 6 | هر بار اسهال یک لیوان<br>
+                        2. Tab Ondansetron 4 mg (Demitron) | No: 10 | هر ۸ ساعت در صورت تهوع<br>
+                        3. Cap Loperamide 2 mg | No: 10 | ابتدا ۲ عدد، سپس بعد هر بار اسهال ۱ عدد (حداکثر ۸ عدد/روز)
+                        <br><small>*لوپرامید در صورت وجود تب یا اسهال خونی ممنوع است.</small>
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> تجویز دیفنوکسیلات/لوپرامید در کودک زیر ۲ سال یا در اسهال خونی ممنوع است (خطر مگاکولون توکسیک).</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. درد شدید بعد از کله‌پاچه (The Midnight Attack)</h3>
+                    <div>
+                        <span class="tag">Emergency/Urgent</span>
+                        <span class="tag">Female 40y</span>
+                        <span class="tag">Biliary</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۴۰ ساله (چاق)، ساعت ۲ بامداد با درد شدید و مداوم ربع فوقانی راست شکم (RUQ) مراجعه کرده. درد به شانه راست تیر می‌کشد. ۲ ساعت قبل شام چرب خورده است. تهوع دارد اما تب ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>تندرنس RUQ دارد. مورفی ساین (Murphy's sign) مشکوک/منفی است. ایکتر (زردی) ندارد.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص محتمل و بهترین مسکن در اورژانس/مطب؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: Biliary Colic (قولنج صفراوی)</h3>
+                    <p><strong>Key Reasoning:</strong> درد RUQ بعد از غذای چرب در خانم میانسال (4F: Female, Forty, Fat, Fertile). عدم وجود تب و لکوسیتوز (احتمالا) کله‌سیستیت حاد را کمتر مطرح می‌کند، اما سنگ صفرا محتمل‌ترین است.</p>
+
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Acute Cholecystitis:</strong> درد بیش از ۶ ساعت طول می‌کشد + تب + لکوسیتوز + مورفی مثبت.</li>
+                        <li><strong>Acute Pancreatitis:</strong> درد اپی‌گاستر که به "کمر" می‌زند + آمیلاز/لیپاز بالا.</li>
+                    </ul>
+
+                    <h4>Management Step-by-Step:</h4>
+                    <ol>
+                        <li><strong>Pain Control:</strong> NSAID ها بهترین انتخاب برای درد کولیک صفراوی هستند (کاهش پروستاگلاندین‌ها و فشار کیسه صفرا).</li>
+                        <li><strong>Imaging:</strong> سونوگرافی شکم (Abdominal Ultrasound) برای تایید سنگ.</li>
+                    </ol>
+
+                    <h4>Prescription (Acute Attack in Iran):</h4>
+                    <p>شیاف دیکلوفناک (یا ایندومتاسین) در ایران بسیار در دسترس و برای کولیک صفراوی/کلیوی معجزه می‌کند. هیوسین هم به عنوان آنتی‌اسپاسمودیک کمک کننده است.</p>
+
+                    <div class="rx-box">
+                        1. Supp Diclofenac 100 mg (یا 50)<br>
+                        No: 5<br>
+                        دستور: هم‌اکنون یک عدد استعمال شود.<br><br>
+                        2. Tab Hyoscine N-Butyl Bromide 10 mg<br>
+                        No: 20<br>
+                        دستور: هر ۸ ساعت
+                    </div>
+
+                    <p><strong>Referral:</strong> ارجاع به جراح عمومی برای "Elective Cholecystectomy" بعد از آرام شدن درد.</p>
+                    <p><strong>Don't Miss:</strong> اگر درد با مسکن آرام نشد یا تب اضافه شد -&gt; شک به کله‌سیستیت یا پانکراتیت -&gt; ارجاع فوری به اورژانس بیمارستان.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. خستگی و افزایش وزن (The Slow Down)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Adult Female</span>
+                        <span class="tag">Thyroid</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۳۵ ساله معلم، با شکایت خستگی مفرط، خواب‌آلودگی، یبوست و کمی افزایش وزن در ۳ ماه اخیر مراجعه کرده است. قاعدگی‌ها نامنظم و سنگین شده‌اند.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>پوست خشک و سرد، برادیکاردی خفیف (HR=58)، تیروئید در لمس کمی سفت و بدون ندول است. رفلکس آشیل با فاز بازگشت (Relaxation) کند همراه است.</p>
+                    <h4>Lab Data:</h4>
+                    <p>TSH: 25 mIU/L (High)<br>Free T4: 0.6 ng/dL (Low)</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص دقیق، دوز شروع درمان و نکات مهم مصرف دارو؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: کم‌کاری آشکار تیروئید (Overt Hypothyroidism)</h3>
+                    <p><strong>Key Reasoning:</strong> ترکیب TSH بالا و Free T4 پایین تشخیص را قطعی می‌کند. شایع‌ترین علت هاشیموتو است.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Subclinical Hypothyroidism:</strong> در این حالت TSH بالاست اما T4 نرمال است.</li>
+                        <li><strong>Chronic Fatigue Syndrome:</strong> تست‌های تیروئید نرمال هستند.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>شروع جایگزینی با لووتیروکسین.</li>
+                        <li>تکرار TSH شش هفته بعد (زودتر چک نکنید).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>در فرد جوان و سالم، می‌توان درمان را با دوز کامل (1.6 mcg/kg) شروع کرد. قرص‌های لووتیروکسین در ایران ۵۰ و ۱۰۰ میکروگرمی هستند.</p>
+
+                    <div class="rx-box">
+                        Tab Levothyroxine 0.1 mg (100 mcg)<br>
+                        No: 100<br>
+                        دستور: روزانه یک عدد ناشتا (نیم ساعت قبل از صبحانه) میل شود.
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> تداخلات دارویی! مصرف همزمان با قرص آهن، کلسیم یا داروی معده (امپرازول) جذب را مختل می‌کند (فاصله ۴ ساعته لازم است).</p>
+                    <p><strong>Patient Education:</strong> "این قرص مثل سوخت بدن شماست. حتما صبح ناشتا با آب بخورید و تا نیم ساعت چای یا نان نخورید تا کامل جذب شود."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. تشنگی و پرادراری (The Thirsty Driver)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Middle Age</span>
+                        <span class="tag">Diabetes</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۴۸ ساله راننده تاکسی، با شکایت خشکی دهان و بیدار شدن مکرر شبانه برای ادرار (Nocturia) مراجعه کرده. BMI=31 (چاق).</p>
+                    <h4>Physical Exam:</h4>
+                    <p>BP: 135/85. معاینه ته چشم نرمال. حس پاها نرمال (مونوکلیمنت ۱۰ گرمی).</p>
+                    <h4>Lab Data:</h4>
+                    <p>FBS: 176 mg/dL<br>HbA1c: 8.2%<br>Cr: 0.9</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">مدیریت خط اول دارویی طبق گایدلاین ایران و نحوه تجویز؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: دیابت نوع ۲ (T2DM)</h3>
+                    <p><strong>Key Reasoning:</strong> قند ناشتا بالای ۱۲۶ و HbA1c بالای ۶.۵٪ به همراه علائم کلاسیک.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Diabetes Insipidus:</strong> حجم ادرار بسیار بالاست اما قند خون نرمال است.</li>
+                        <li><strong>Stress Hyperglycemia:</strong> افزایش موقت قند، اما HbA1c نرمال است (نشان‌دهنده قند ۳ ماه اخیر).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>اصلاح سبک زندگی (کاهش وزن ۷٪ + ورزش).</li>
+                        <li>شروع متفورمین به عنوان خط اول (مگر منع مصرف کلیوی باشد).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>متفورمین (گلوکوفاژ) در دوزهای ۵۰۰ و ۱۰۰۰ موجود است. برای کاهش عوارض گوارشی، با دوز کم شروع و زیاد کنید.</p>
+
+                    <div class="rx-box">
+                        Tab Metformin 500 mg<br>
+                        No: 100<br>
+                        دستور: هفته اول شبی یک عدد وسط شام، سپس هر ۱۲ ساعت یک عدد وسط غذا.
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> عدم چک کردن کراتینین قبل از شروع متفورمین. اگر GFR&lt;30 باشد، متفورمین کنترااندیکه است.</p>
+                    <p><strong>Referral Criteria:</strong> اگر با وجود دوز کامل متفورمین بعد از ۳ ماه HbA1c به هدف نرسید.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. تپش قلب و لرزش (The Shake)</h3>
+                    <div>
+                        <span class="tag">Urgent</span>
+                        <span class="tag">Young Female</span>
+                        <span class="tag">Thyroid</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>دختر ۲۴ ساله دانشجو، با شکایت تپش قلب، اضطراب، عدم تحمل گرما و لرزش دستان. علیرغم اشتهای زیاد، ۳ کیلوگرم کاهش وزن داشته است.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>HR: 110 (Sinus Tach)، پوست گرم و مرطوب. تیروئید منتشر بزرگ شده (Goiter). پروپتوز خفیف چشم‌ها مشهود است.</p>
+                    <h4>Lab Data:</h4>
+                    <p>TSH: &lt; 0.01 (Suppressed)<br>Free T4: High<br>Anti-TPO: High</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">درمان علامتی فوری و درمان اصلی در سیستم دارویی ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: پرکاری تیروئید (بیماری گریوز)</h3>
+                    <p><strong>Key Reasoning:</strong> ساپرس شدن TSH + علائم هایپرمتابولیک + گواتر منتشر و درگیری چشمی.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Subacute Thyroiditis:</strong> درد شدید گردن و تیروئید تندر دارد (در گریوز درد نداریم).</li>
+                        <li><strong>Panic Attack:</strong> علائم اضطرابی دارد اما کاهش وزن و آزمایشات تیروئید مختل ندارد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>کنترل علائم آدرنرژیک (تپش قلب/لرزش) با بتا-بلاکر.</li>
+                        <li>شروع آنتی‌تیروئید (متی‌مازول) و ارجاع به غدد.</li>
+                    </ul>
+
+                    <div class="rx-box">
+                        1. Tab Propranolol 10 mg | No: 60 | هر ۸ ساعت یک عدد (تا کنترل تپش قلب)<br>
+                        2. Tab Methimazole 5 mg | No: 60 | روزانه دو عدد (۱۰ میلی‌گرم) یکجا<br>
+                        3. Referral to Endocrinologist (مشاوره غدد)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> خطر آگرانولوسیتوز با متی‌مازول! به بیمار بگویید "اگر دچار گلودرد شدید یا تب ناگهانی شدید، دارو را قطع و فوری آزمایش CBC بدهید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. موهای زائد و آکنه (The Hormonal Acne)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Young Female</span>
+                        <span class="tag">Reproductive Endo</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۲۰ ساله با شکایت موهای زائد چانه (Hirsutism) و جوش‌های مقاوم صورت. قاعدگی‌ها هر ۲-۳ ماه یکبار اتفاق می‌افتد. BMI=28.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>هیرسوتیسم (Ferriman-Gallwey Score &gt; 8). آکنه ندولوکیستیک روی صورت.</p>
+                    <h4>Lab/US Data:</h4>
+                    <p>سونوگرافی: تخمدان‌ها با نمای پلی‌کیستیک (PCO).<br>تست بارداری (Beta-hCG): منفی.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص شما و خط اول درمان برای تنظیم قاعدگی و علائم پوستی؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: سندرم تخمدان پلی‌کیستیک (PCOS)</h3>
+                    <p><strong>Key Reasoning:</strong> وجود ۲ معیار از ۳ معیار روتردام: ۱. الیگو/آمنوره ۲. علائم هیپرآندروژنیسم (هیرسوتیسم/آکنه) ۳. نمای سونوگرافی.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Late-onset CAH:</strong> با تست 17-OH Progesterone رد می‌شود.</li>
+                        <li><strong>Prolactinoma:</strong> با تست پرولاکتین رد می‌شود (مخصوصا اگر آمنوره غالب است).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>کاهش وزن (حتی ۵٪) بسیار موثر است.</li>
+                        <li>خط اول دارویی: قرص‌های ضدبارداری خوراکی (OCP) برای تنظیم سیکل و کاهش آندروژن.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>ترکیب سیپروترون کامپاند (Cyproterone Compound) در ایران برای این مورد بسیار رایج و ارزان است (هم ضدبارداری، هم ضد آکنه/مو). LD هم گزینه خوبی است.</p>
+
+                    <div class="rx-box">
+                        Tab Cyproterone Compound (2mg/0.035mg)<br>
+                        No: 21 (x3 Pack)<br>
+                        دستور: از روز ۵ قاعدگی شبی یک عدد تا ۲۱ شب، سپس ۷ روز قطع.
+                    </div>
+
+                    <p><strong>Patient Education:</strong> "درمان هیرسوتیسم زمان‌بر است. حداقل ۶ ماه طول می‌کشد تا اثر دارو روی موهای زائد را ببینید. لیزر همزمان کمک‌کننده است."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. چربی خون بالا (The Silent High)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Male 50y</span>
+                        <span class="tag">Metabolic</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۵۵ ساله سیگاری، برای چکاپ آمده. سابقه خانوادگی سکته قلبی زودرس (پدر در ۵۰ سالگی) دارد. بدون علامت است.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>BP: 130/80. BMI: 29.</p>
+                    <h4>Lab Data:</h4>
+                    <p>Total Chol: 240<br>LDL: 165 mg/dL<br>HDL: 35 mg/dL<br>TG: 180</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">آیا نیاز به دارو دارد؟ نسخه انتخابی در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: دیس‌لیپیدمی (High Risk)</h3>
+                    <p><strong>Key Reasoning:</strong> با توجه به سن، جنس، سیگار و سابقه خانوادگی، ریسک قلبی عروقی (ASCVD) بالاست. LDL بالای ۱۶۰ در این فرد نیاز به درمان دارد.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Secondary Dyslipidemia:</strong> رد کم‌کاری تیروئید (TSH) و سندرم نفروتیک (U/A) قبل از شروع درمان دائمی لازم است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>محاسبه ریسک فاکتورها.</li>
+                        <li>شروع استاتین با شدت متوسط تا بالا (Moderate-High Intensity Statin).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>آتورواستاتین (Atorvastatin) در ایران بسیار در دسترس است. دوز ۲۰ یا ۴۰ میلی‌گرم مناسب شروع است. مصرف "شبانه" توصیه می‌شود.</p>
+
+                    <div class="rx-box">
+                        Tab Atorvastatin 20 mg<br>
+                        No: 30<br>
+                        دستور: شبی یک عدد میل شود.
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> قطع دارو به محض نرمال شدن چربی! به بیمار بگویید این دارو برای "پیشگیری از سکته" است نه فقط پایین آوردن عدد آزمایشگاه، و باید طولانی مدت مصرف شود.</p>
+                    <p><strong>Patient Education:</strong> "اگر دچار دردهای عضلانی شدید و غیرعادی (کفتگی شدید) شدید، دارو را قطع و مراجعه کنید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. شست پای آتشین (The Red Hot Joint)</h3>
+                    <div>
+                        <span class="tag">Urgent</span>
+                        <span class="tag">Adult Male</span>
+                        <span class="tag">Rheum</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۵۰ ساله با درد ناگهانی و بسیار شدید در مفصل MTP شست پای راست مراجعه کرده است. درد دیشب بعد از خوردن کباب شروع شده و بیمار حتی تحمل وزن ملحفه را روی پایش ندارد. تب خفیف دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>مفصل MTP اول متورم، قرمز، داغ و به شدت تندر است (Podagra). محدودیت حرکتی شدید دارد.</p>
+                    <h4>Lab Data:</h4>
+                    <p>Uric Acid: 8.5 mg/dL (نرمال یا بالا)<br>ESR: 45 mm/hr</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص شما و مدیریت حمله حاد در مطب؟ (نسخه دقیق)</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: حمله حاد نقرس (Acute Gouty Arthritis)</h3>
+                    <p><strong>Key Reasoning:</strong> مونوآرتریت حاد، درگیری شست پا (Podagra)، شروع شبانه، شدت درد بالا.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Septic Arthritis:</strong> اگر تب بالا یا حال عمومی بد دارد یا شک بالینی وجود دارد، آرتروسنتز (کشیدن آب مفصل) اورژانسی است.</li>
+                        <li><strong>Cellulitis:</strong> معمولاً حاشیه نامنظم دارد و محدودیت حرکت مفصل کمتر است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>استراحت و کمپرس سرد.</li>
+                        <li>شروع فوری ضدالتهاب (NSAID یا Colchicine).</li>
+                        <li><strong>نکته مهم:</strong> در حمله حاد، آلوپورینول شروع <u>نکنید</u>.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>ایندومتاسین داروی کلاسیک انتخابی در ایران است. کلشی‌سین هم بسیار موثر است اگر زود (زیر ۲۴ ساعت) شروع شود.</p>
+
+                    <div class="rx-box">
+                        1. Tab Colchicine 1 mg | No: 10 | هم‌اکنون ۱ عدد، یک ساعت بعد نصف قرص (سپس روزانه ۱ عدد تا بهبود)<br>
+                        2. Tab Indomethacin 25 mg | No: 20 | هر ۸ ساعت یک عدد با معده پر (تا رفع درد)<br>
+                        3. Cap Omeprazole 20 mg | No: 14 | صبح ناشتا (جهت محافظت معده)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> شروع آلوپورینول در فاز حاد باعث طولانی شدن یا تشدید حمله می‌شود. اگر بیمار قبلاً مصرف می‌کرده، قطع نکنید؛ ولی جدید شروع نکنید.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. خشکی صبحگاهی طولانی (The Stiff Hands)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Female 35y</span>
+                        <span class="tag">Autoimmune</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۳۵ ساله منشی، با شکایت درد و تورم مفاصل انگشتان هر دو دست از ۲ ماه پیش. صبح‌ها که بیدار می‌شود تا ۲ ساعت خشکی شدید دارد (Morning Stiffness) و نمی‌تواند تایپ کند.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>تورم قرینه در مفاصل MCP و PIP دست‌ها. اسکوئیز تست (Squeeze Test) مثبت است. مفاصل DIP درگیر نیستند.</p>
+                    <h4>Lab Data:</h4>
+                    <p>RF: Positive<br>Anti-CCP: Positive (High Specificity)</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">اقدام شما به عنوان پزشک عمومی چیست؟ آیا کورتون شروع می‌کنید؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: آرتریت روماتوئید (Rheumatoid Arthritis)</h3>
+                    <p><strong>Key Reasoning:</strong> پلی‌آرتریت قرینه، درگیری مفاصل کوچک (MCP/PIP)، خشکی صبحگاهی &gt; ۱ ساعت، زن جوان.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Viral Arthritis:</strong> (مثل پاروویروس B19) معمولاً خود به خود در عرض ۶ هفته خوب می‌شود.</li>
+                        <li><strong>Osteoarthritis:</strong> خشکی صبحگاهی کوتاه (&lt;۳۰ دقیقه)، درگیری DIP و مفاصل تحمل کننده وزن.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>هدف اصلی: ارجاع فوری به روماتولوژیست برای شروع DMARDs (مثل متوتروکسات).</li>
+                        <li>نقش GP: تشخیص اولیه، درخواست تست پایه (CBC, LFT, Cr, Hepatitis serology) و درمان "پل زدن" (Bridging) برای کاهش درد تا ویزیت متخصص.</li>
+                    </ul>
+
+                    <div class="rx-box">
+                        1. Tab Prednisolone 5 mg | No: 30 | روزانه یک و نیم قرص (7.5mg) صبح‌ها<br>
+                        2. Tab Naproxen 500 mg | No: 20 | هر ۱۲ ساعت یک عدد با غذا<br>
+                        3. Tab Calcium-D | No: 30 | روزانه یک عدد<br>
+                        4. Consultation Sheet: ارجاع به فوق تخصص روماتولوژی (Fast Track)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> درمان را فقط به NSAID محدود نکنید. "زمان" در RA مساوی با "مفصل" است. تأخیر در شروع متوتروکسات باعث دفرمیتی غیرقابل برگشت می‌شود.</p>
+                    <p><strong>Patient Education:</strong> "این بیماری روماتیسم التهابی است. مسکن تنها درمان نیست. باید داروی اصلی را متخصص شروع کند تا مفاصلت کج نشوند."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. کمردرد جوان ورزشکار (The Morning Back)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Male 26y</span>
+                        <span class="tag">Spine</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۲۶ ساله با کمردرد مزمن (بیش از ۳ ماه) مراجعه کرده. درد صبح‌ها شدیدتر است و با ورزش و فعالیت بهتر می‌شود. شب‌ها موقع خواب درد دارد. سابقه ضربه ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>تست Schober محدود شده است. تندرنس روی مفاصل ساکروایلیاک (SIJ). معاینه عصبی پاها نرمال است.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص مشکوک و درمان خط اول؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: اسپوندیلیت آنکیلوزان (Ankylosing Spondylitis)</h3>
+                    <p><strong>Key Reasoning:</strong> کمردرد "التهابی" (شروع زیر ۴۰ سال، خشکی صبحگاهی، بهبود با ورزش، درد شبانه) برخلاف کمردرد "مکانیکال" (دیسک).</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Mechanical LBP (Disc herniation):</strong> درد با فعالیت بدتر و با استراحت بهتر می‌شود.</li>
+                        <li><strong>Brucellosis (تب مالت):</strong> کمردرد شدید + تعریق شبانه + سابقه لبنیات محلی (تست Wright لازم است).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>تست HLA-B27 کمک کننده است اما منفی بودن آن بیماری را رد نمی‌کند.</li>
+                        <li>عکس رادیوگرافی لگن (Pelvic AP View) برای دیدن ساکروایلییت.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>خط اول درمان AS، استفاده مداوم (نه فقط موقع درد) از NSAID با دوز ضدالتهابی است.</p>
+
+                    <div class="rx-box">
+                        1. Cap Celecoxib 200 mg | No: 60 | هر ۱۲ ساعت یک عدد (مداوم)<br>
+                        یا<br>
+                        Tab Indomethacin 75 mg SR | No: 30 | شبی یک عدد<br>
+                        2. Non-pharmaceutical: ورزش شنا و اصلاح پاسچر (بسیار حیاتی).
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> درخواست MRI کمر (Lumbar) اشتباه است! برای تشخیص زودرس باید MRI لگن (SI Joints) درخواست شود.</p>
+                    <p><strong>Referral:</strong> اگر با NSAID درد کنترل نشد، نیاز به داروهای بیولوژیک (سینورا/آدالیمومب) توسط روماتولوژیست است.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. ساییدگی زانو (Wear and Tear)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Elderly</span>
+                        <span class="tag">Degenerative</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۶۵ ساله چاق (BMI=32) با درد زانوهای دوطرفه که با راه رفتن و پله بالا رفتن بدتر می‌شود و با استراحت آرام می‌شود. خشکی صبحگاهی حدود ۱۰ دقیقه دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>کریپتاسیون (Crepitus) در حرکت زانو لمس می‌شود. تورم استخوانی (Bony enlargement) دارد اما گرمی و قرمزی ندارد.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و مدیریت دارویی و غیردارویی؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: آرتروز زانو (Knee Osteoarthritis)</h3>
+                    <p><strong>Key Reasoning:</strong> درد مکانیکال در سن بالا، خشکی صبحگاهی کوتاه، کریپتاسیون.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Meniscal Tear:</strong> معمولاً سابقه قفل شدن زانو (Locking) یا خالی کردن (Giving way) دارد.</li>
+                        <li><strong>Pes Anserine Bursitis:</strong> درد لوکالیزه در قسمت مدیال پایین زانو (پایین مفصل).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li><strong>رکن اصلی:</strong> کاهش وزن و تقویت عضله چهارسر (Quadriceps strengthening).</li>
+                        <li>دارودرمانی فقط نقش کمکی دارد.</li>
+                    </ul>
+
+                    <div class="rx-box">
+                        1. Gel Piroxicam (یا Diclofenac) | No: 2 | روزی ۳ بار روی زانو مالیده شود<br>
+                        2. Tab Meloxicam 15 mg (Mobic) | No: 20 | روزانه یک عدد بعد از ناهار (در صورت درد)<br>
+                        3. Cap Glucosamine/Chondroitin | No: 60 | روزی یک عدد (به عنوان مکمل - اثر اثبات شده ضعیف است اما پلاسبوی خوبی است)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> تجویز کورتون خوراکی (دگزامتازون/پردنیزولون) برای آرتروز ممنوع است! فقط عوارض دارد. کورتون تزریقی داخل مفصل (توسط متخصص) گزینه بهتری است.</p>
+                    <p><strong>Patient Ed:</strong> "مهمترین دارو برای زانوی شما، کم کردن ۵ کیلو وزن است که فشار را به شدت کم می‌کند."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. درد منتشر و خستگی (Hurts Everywhere)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Female 40y</span>
+                        <span class="tag">Chronic Pain</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۴۰ ساله با شکایت "همه جای بدنم درد می‌کند" از ۱ سال پیش. خواب غیرشیرین (Non-restorative) دارد و صبح‌ها خسته بیدار می‌شود. سابقه میگرن و IBS هم دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>معاینه مفاصل کاملاً نرمال (بدون تورم/التهاب). تندرنس منتشر در نقاط مختلف عضلانی (Tender points) با فشار ملایم.</p>
+                    <h4>Lab Data:</h4>
+                    <p>ESR, CRP, TSH, CBC: All Normal.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و داروی خط اول در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: فیبرومیالژیا (Fibromyalgia)</h3>
+                    <p><strong>Key Reasoning:</strong> درد مزمن منتشر (Widespread pain)، خستگی، اختلال خواب، نرمال بودن تمام آزمایشات التهابی.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Hypothyroidism:</strong> با TSH نرمال رد شده است.</li>
+                        <li><strong>Polymyalgia Rheumatica (PMR):</strong> معمولاً در سن بالای ۵۰ سال و با ESR بسیار بالا (&gt;50) بروز می‌کند.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>اطمینان بخشی به بیمار که "بیماری خطرناک یا فلج‌کننده نیست".</li>
+                        <li>بهداشت خواب و ورزش هوازی ملایم (پیاده‌روی).</li>
+                        <li>درمان دارویی: داروهای ضدافسردگی سه حلقه‌ای یا SNRI (نه مسکن‌های معمولی).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>آمی‌تریپتیلین ارزان‌ترین و موثرترین خط اول در ایران است. دولوکستین (Duloxetine) گزینه جدیدتر و گران‌تر است که تاییدیه FDA دارد.</p>
+
+                    <div class="rx-box">
+                        1. Tab Amitriptyline 10 mg (یا Nortriptyline)<br>
+                        No: 30<br>
+                        دستور: هر شب یک عدد، ۲ ساعت قبل خواب.<br>
+                        (به بیمار بگویید خشکی دهان صبحگاهی طبیعی است)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> تجویز دیکلوفناک، ناپروکسن یا کورتون برای فیبرومیالژیا اشتباه محض است! این بیماری التهابی نیست، بلکه مشکل در پردازش درد در مغز است.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. سوزش ادرار ناگهانی (The Common Burn)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Young Female</span>
+                        <span class="tag">Infectious</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۲۴ ساله، متأهل، با شکایت سوزش ادرار (Dysuria)، تکرر ادرار و فوریت (Urgency) از ۲ روز پیش مراجعه کرده. ترشحات واژینال ندارد. سابقه بیماری خاصی ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>علائم حیاتی نرمال (بدون تب). تندرنس خفیف سوپراپوبیک. CVA Tenderness منفی است.</p>
+                    <h4>Lab Data:</h4>
+                    <p>U/A (نوار ادرار): Nitrite (+), Leukocyte Esterase (+), WBC: Many.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و بهترین درمان آنتی‌بیوتیکی سرپایی (با توجه به مقاومت‌ها در ایران)؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: سیستیت حاد غیرپیچیده (Acute Uncomplicated Cystitis)</h3>
+                    <p><strong>Key Reasoning:</strong> علائم کلاسیک تحریک مثانه (سوزش، تکرر) در زن جوان بدون تب و درد پهلو. مثبت بودن نیتریت قویاً نشانگر عفونت باکتریال (E. Coli) است.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Vaginitis:</strong> سوزش معمولاً "خارجی" است و با ترشحات همراه است (که بیمار ندارد).</li>
+                        <li><strong>Pyelonephritis:</strong> با تب بالا، لرز و تندرنس زاویه دنده‌ای-مهره‌ای (CVA) همراه است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>در موارد تیپیک نیاز به کشت ادرار (U/C) قبل از درمان نیست.</li>
+                        <li>مایعات فراوان.</li>
+                    </ul>
+
+                    <h4>Local Treatment Strategy (Iran):</h4>
+                    <p><strong>هشدار مقاومت:</strong> در ایران مقاومت E.Coli به کوتریموکسازول و سیپروفلوکساسین بالاست. از تجویز تجربی سیپروفلوکساسین به عنوان خط اول خودداری کنید.</p>
+                    <p>بهترین انتخاب‌ها: نیتروفورانتوئین (خط اول) یا سفیکسیم (خط دوم).</p>
+
+                    <div class="rx-box">
+                        1. Tab Nitrofurantoin 100 mg<br>
+                        No: 10<br>
+                        دستور: هر ۱۲ ساعت یک عدد همراه غذا (به مدت ۵ روز)<br><br>
+                        2. Tab Phenazopyridine 100 mg<br>
+                        No: 6<br>
+                        دستور: هر ۸ ساعت یک عدد (فقط در ۲ روز اول برای رفع سوزش)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> تجویز فنازوپریدین به تنهایی! این دارو فقط مسکن مجاری ادرار است و عفونت را درمان نمی‌کند.</p>
+                    <p><strong>Patient Ed:</strong> "فنازوپریدین رنگ ادرار را نارنجی پررنگ می‌کند، نترسید. مایعات زیاد بخورید تا میکروب‌ها دفع شوند."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. درد پهلوی بی‌قرار (The Midnight Stone)</h3>
+                    <div>
+                        <span class="tag">Emergency</span>
+                        <span class="tag">Male 35y</span>
+                        <span class="tag">Stone</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۳۵ ساله با درد شدید و ناگهانی پهلوی راست که به کشاله ران تیر می‌کشد (Colicky Pain) مراجعه کرده. بیمار بی‌قرار است و نمی‌تواند یک جا بنشیند. تهوع دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>تندرنس در زاویه CVA راست. شکم نرم است.</p>
+                    <h4>Lab Data:</h4>
+                    <p>U/A: RBC: Many (هماچوری میکروسکوپی). WBC: 2-3.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">مدیریت درد فوری و نسخه درمان دارویی دفع سنگ (MET)؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: نفرولیتیازیس (سنگ کلیه/حالبی)</h3>
+                    <p><strong>Key Reasoning:</strong> درد کولیکی شدید با انتشار به کشاله ران + هماچوری + بی‌قراری بیمار (Rolling in bed).</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Acute Appendicitis:</strong> درد معمولاً ثابت است (نه کولیکی)، تندرنس RLQ دارد و بیمار بی‌حرکت می‌ماند (حرکت درد را بدتر می‌کند).</li>
+                        <li><strong>Musculoskeletal Pain:</strong> با حرکت خاصی بدتر می‌شود و با لمس عضله درد می‌گیرد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li><strong>Pain Control:</strong> خط اول NSAID است (موثرتر از مخدر برای کولیک کلیوی).</li>
+                        <li><strong>Imaging:</strong> سونوگرافی کلیه و مجاری (KUB Sono). اگر سنگ دیده نشد و درد شدید بود، CT Stone Protocol.</li>
+                    </ul>
+
+                    <h4>Prescription (Iran Format):</h4>
+                    <p>برای سنگ‌های زیر ۱۰ میلی‌متر، درمان دارویی (MET) با تامسولوسین توصیه می‌شود. شیاف دیکلوفناک یا ایندومتاسین بهترین انتخاب برای کنترل درد در منزل است.</p>
+
+                    <div class="rx-box">
+                        1. Supp Diclofenac 100 mg (یا Indomethacin)<br>
+                        No: 10<br>
+                        دستور: هر ۱۲ ساعت یک عدد در صورت درد<br><br>
+                        2. Cap Tamsulosin 0.4 mg<br>
+                        No: 20<br>
+                        دستور: شبی یک عدد (برای کمک به دفع سنگ)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> اگر بیمار تب دارد یا کلیه تک‌محل (Solitary Kidney) دارد، ارجاع فوری به اورژانس بیمارستان لازم است (خطر یوروسپسیس).</p>
+                    <p><strong>Reference:</strong> استفاده از هیوسین (Hyoscine) به تنهایی اثر کمی دارد؛ NSAID ارجح است.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. پروتئین در ادرار (The Silent Leak)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Diabetic Patient</span>
+                        <span class="tag">CKD Prevention</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۵۵ ساله دیابتی (نوع ۲) جهت چکاپ مراجعه کرده. فشار خون ۱۳۵/۸۵ است. ادم اندام تحتانی ندارد.</p>
+                    <h4>Lab Data:</h4>
+                    <p>Cr: 1.0 mg/dL (eGFR: Normal)<br>U/A: Protein (-)<br>Urine Albumin/Cr Ratio (UACR): 150 mg/g (Microalbuminuria).</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">اقدام مداخله‌ای شما برای حفاظت کلیه چیست؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: نفروپاتی دیابتی (مرحله اولیه)</h3>
+                    <p><strong>Key Reasoning:</strong> وجود میکروآلبومینوری (UACR بین 30 تا 300) اولین نشانه درگیری کلیه در دیابت است، حتی اگر کراتینین نرمال باشد.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Orthostatic Proteinuria:</strong> در افراد جوان شایع است، نه در ۵۵ ساله دیابتی.</li>
+                        <li><strong>UTI:</strong> می‌تواند پروتئینوری کاذب بدهد، اما بیمار علائم ادراری ندارد و نیتریت منفی است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>شروع مهارکننده سیستم RAAS (حتی اگر فشار خون خیلی بالا نباشد).</li>
+                        <li>کنترل دقیق قند (HbA1c &lt; 7%) و فشار خون (BP &lt; 130/80).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>لوزارتان یا انالاپریل خط اول هستند. لوزارتان معمولاً سرفه کمتری می‌دهد و تحمل بهتری دارد.</p>
+
+                    <div class="rx-box">
+                        Tab Losartan 25 mg<br>
+                        No: 60<br>
+                        دستور: روزانه یک عدد (با پایش کراتینین و پتاسیم)<br><br>
+                        (ادامه داروهای دیابت طبق روال قبل)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> عدم چک کردن پتاسیم و کراتینین یک هفته بعد از شروع دارو. افزایش کراتینین تا ۳۰٪ قابل قبول است، اما پتاسیم بالا خطرناک است.</p>
+                    <p><strong>Patient Ed:</strong> "این قرص فقط برای فشار خون نیست؛ این دارو مثل زره از کلیه‌های شما در برابر قند محافظت می‌کند."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. خون مخفی در ادرار (The Red Flag)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Male 60y</span>
+                        <span class="tag">Oncology Alert</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۶۰ ساله سیگاری (۲۰ بسته/سال) برای چکاپ پروستات آمده. هیچ شکایتی ندارد (بدون سوزش، بدون درد).</p>
+                    <h4>Lab Data:</h4>
+                    <p>U/A: RBC: 8-10 /hpf (تکرار شده و پایدار است). WBC: 0-1. Cast: Neg. Protein: Neg.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص احتمالی و اقدام بعدی پزشک عمومی؟ (آنتی‌بیوتیک می‌دهید؟)</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: هماچوری میکروسکوپی بدون علامت (AMH)</h3>
+                    <p><strong>Key Reasoning:</strong> وجود RBC بیش از ۳ عدد در ادرار مرد بالای ۵۰ ساله سیگاری، یعنی <strong>بدخیمی سیستم ادراری</strong> (سرطان مثانه) تا خلافش ثابت شود.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>BPH (پروستات):</strong> می‌تواند هماچوری بدهد، اما تشخیص "رد کردن" (Exclusion) است.</li>
+                        <li><strong>UTI:</strong> بدون WBC و نیتریت و سوزش ادرار، عفونت مطرح نیست.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li><strong>ممنوعیت:</strong> تجویز آنتی‌بیوتیک "جهت اطمینان" کاملاً غلط است و تشخیص سرطان را به تأخیر می‌اندازد.</li>
+                        <li><strong>اقدام:</strong> درخواست سونوگرافی کلیه و مثانه (پر و خالی) و ارجاع به اورولوژیست.</li>
+                    </ul>
+
+                    <div class="rx-box">
+                        Consultation Sheet:<br>
+                        جهت بررسی Microscopic Hematuria و انجام سیستوسکوپی.<br>
+                        (ارجاع به متخصص اورولوژی)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> اطمینان بخشی غلط به بیمار که "شاید سنگ دفع کردی" یا "عفونت مخفی داری". هر هماچوری بدون درد در سن بالا = سیستوسکوپی.</p>
+                    <p><strong>Patient Ed:</strong> "چون سابقه سیگار دارید و خون در ادرار دیده شده، حتماً باید مثانه توسط متخصص دقیق دیده شود تا خیالمون راحت بشه."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. ضعف و کراتینین بالا (The Summer Flu)</h3>
+                    <div>
+                        <span class="tag">Urgent</span>
+                        <span class="tag">Elderly</span>
+                        <span class="tag">AKI</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۷۵ ساله که به دلیل درد زانو "بروفن" و به دلیل فشار خون "لوزارتان" مصرف می‌کند. از ۳ روز پیش دچار اسهال و استفراغ شده. اکنون با ضعف شدید مراجعه کرده.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>BP: 100/60 (پایه 140/90). دهان خشک، تاکی‌کاردی (HR: 105).</p>
+                    <h4>Lab Data:</h4>
+                    <p>Cr: 1.8 mg/dL (پایه 0.9). BUN: 60 mg/dL. (BUN/Cr Ratio &gt; 20).</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص نوع نارسایی کلیه و تغییرات دارویی لازم؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: نارسایی حاد کلیه (Prerenal AKI)</h3>
+                    <p><strong>Key Reasoning:</strong> شرح حال دفع مایعات (اسهال) + مصرف همزمان NSAID و ARB (بروفن+لوزارتان) + نسبت BUN/Cr بالا (&gt;20) نشانگر کم‌آبی شدید و کاهش خونرسانی کلیه است.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Acute Tubular Necrosis (ATN):</strong> معمولاً نسبت BUN/Cr زیر ۱۵ است و در آزمایش ادرار کست گرانولار دیده می‌شود (مرحله بعد از Prerenal).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li><strong>Sick Day Rules:</strong> قطع فوری لوزارتان و بروفن (نفروتوکسیک‌ها در شرایط کم‌آبی).</li>
+                        <li>هیدراتاسیون وریدی (سرم‌تراپی) تهاجمی.</li>
+                    </ul>
+
+                    <h4>Prescription (Iran Context):</h4>
+                    <p>سرم نرمال سالین (0.9%) بهترین انتخاب برای جایگزینی حجم در این بیمار است.</p>
+
+                    <div class="rx-box">
+                        1. Serum Normal Saline 0.9% 1000cc | No: 2<br>
+                        دستور: سرم اول در عرض ۲ ساعت، سرم دوم آهسته‌تر.<br><br>
+                        2. Discontinue: Tab Losartan &amp; Tab Ibuprofen immediately.
+                    </div>
+
+                    <p><strong>Pitfall:</strong> عدم قطع لوزارتان! اگر بیمار با همین داروها به خانه برود، با کراتینین ۴ و دیالیز اورژانسی برمی‌گردد.</p>
+                    <p><strong>Referral:</strong> اگر بعد از ۲۴ ساعت هیدراتاسیون، کراتینین پایین نیامد یا بیمار اولیگوریک (بی‌ادرار) شد -&gt; بستری.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. خستگی و ریزش مو (The Tired Teacher)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Young Female</span>
+                        <span class="tag">Anemia</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۲۸ ساله معلم، با شکایت خستگی مزمن، کاهش تمرکز و ریزش مو مراجعه کرده است. سابقه منوراژی (قاعدگی‌های سنگین) دارد. شکایت گوارشی ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>ملتحمه رنگ‌پریده (Pale conjunctiva). ناخن‌ها قاشقی نیستند اما شکننده‌اند. طحال لمس نمی‌شود.</p>
+                    <h4>Lab Data:</h4>
+                    <p>Hb: 10.5 g/dL<br>MCV: 72 fL (Low)<br>MCH: 24 pg (Low)<br>Ferritin: 8 ng/mL (Low)</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص قطعی و نحوه صحیح تجویز آهن در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: کم‌خونی فقر آهن (Iron Deficiency Anemia)</h3>
+                    <p><strong>Key Reasoning:</strong> ترکیب آنمی میکروسیتیک + فریتین پایین (زیر ۳۰) تشخیص را قطعی می‌کند. شایع‌ترین علت در زنان سنین باروری، منوراژی است.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Thalassemia Minor:</strong> معمولاً فریتین نرمال یا بالاست و تعداد گلبول قرمز (RBC Count) بالاست.</li>
+                        <li><strong>Anemia of Chronic Disease:</strong> فریتین معمولاً بالاست (Reagent فاز حاد).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>درمان با قرص آهن خوراکی.</li>
+                        <li>اصلاح رژیم غذایی (گوشت قرمز، عدم مصرف چای بلافاصله بعد غذا).</li>
+                        <li>ارجاع به زنان جهت کنترل منوراژی.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>قرص فروس سولفات ایرانی رایج‌ترین و ارزان‌ترین گزینه است، اما عوارض گوارشی دارد. اگر بیمار تحمل نکرد، کپسول‌های "فروس گلایسین سولفات" (مثل Fefol یا Irovit) توصیه می‌شود.</p>
+
+                    <div class="rx-box">
+                        Tab Ferrous Sulfate 50 mg (Elemental Iron)<br>
+                        No: 100<br>
+                        دستور: شبی یک عدد با معده خالی (یا با آب پرتقال).<br>
+                        *در صورت درد معده، با شکم پر مصرف شود.
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> قطع زود هنگام درمان! درمان باید ۳ تا ۶ ماه بعد از نرمال شدن هموگلوبین ادامه یابد تا ذخایر (فریتین) پر شوند.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. معمای آزمایش ازدواج (The Pre-marriage Puzzle)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Young Male</span>
+                        <span class="tag">Genetic/Anemia</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۲۵ ساله برای چکاپ قبل از ازدواج مراجعه کرده. کاملاً بدون علامت است و شکایتی ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>نرمال. طحال لمس نمی‌شود.</p>
+                    <h4>Lab Data:</h4>
+                    <p>Hb: 12.5 g/dL (Mild Low)<br>MCV: 62 fL (Very Low)<br>RBC Count: 6.1 mill/mm3 (High)<br>RDW: Normal</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">محتمل‌ترین تشخیص با توجه به اندکس‌های خونی؟ آیا آهن تجویز می‌کنید؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: تالاسمی مینور (Beta-Thalassemia Minor)</h3>
+                    <p><strong>Key Reasoning:</strong> فرمول کلاسیک در ایران: MCV خیلی پایین نامتناسب با شدت آنمی + تعداد RBC بالا (بیشتر از ۵) = تالاسمی مینور. (Mentzer Index &lt; 13).</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Iron Deficiency:</strong> معمولاً RBC Count پایین است و RDW بالاست (Anisocytosis).</li>
+                        <li><strong>Sideroblastic Anemia:</strong> بسیار نادر است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>اطمینان بخشی به بیمار (این یک بیماری نیست، یک صفت ژنتیکی است).</li>
+                        <li>درخواست الکتروفورز هموگلوبین (Hb Electrophoresis) برای تایید نهایی (HbA2 &gt; 3.5%).</li>
+                        <li>مشاوره ژنتیک اگر همسر آینده هم مینور باشد.</li>
+                    </ul>
+
+                    <h4>Prescription (Iran Context):</h4>
+                    <p>تجویز آهن برای تالاسمی مینور <strong>ممنوع</strong> است (مگر اینکه همزمان فریتین پایین باشد)، چون ریسک هموسیدروز (رسوب آهن) دارد. تجویز اسید فولیک رایج است.</p>
+
+                    <div class="rx-box">
+                        Tab Folic Acid 1 mg<br>
+                        No: 100<br>
+                        دستور: روزانه یک عدد.
+                    </div>
+
+                    <p><strong>Pitfall:</strong> درمان اشتباه این بیماران با آهن برای ماه‌ها به امید بالا رفتن هموگلوبین! MCV این افراد ژنتیکی پایین است و بالا نمی‌آید.</p>
+                    <p><strong>Patient Ed:</strong> "شما کم‌خونی فقر آهن ندارید. بدنتان پر از آهن است اما گلبول‌هایتان کوچک هستند. قرص آهن نخورید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. گزگز دست و پا (The Numb Hands)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Elderly</span>
+                        <span class="tag">Megaloblastic</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۷۰ ساله با شکایت بی‌حسی و سوزن‌سوزن شدن انگشتان دست و پا (Paresthesia) و عدم تعادل در راه رفتن مراجعه کرده. گیاهخوار نیست اما تغذیه ضعیفی دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>زبان صاف و قرمز (Beefy red tongue). رفلکس‌ها کاهش یافته. حس موقعیت (Position sense) مختل است.</p>
+                    <h4>Lab Data:</h4>
+                    <p>Hb: 9 g/dL<br>MCV: 110 fL (High)<br>PBS: Hypersegmented Neutrophils.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و رژیم درمانی استاندارد تزریقی در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: کم‌خونی مگالوبلاستیک (فقر ویتامین B12)</h3>
+                    <p><strong>Key Reasoning:</strong> آنمی ماکروسیتیک (MCV &gt; 100) + علائم نورولوژیک (نوروپاتی محیطی) + نوتروفیل‌های هایپرسگمانته در اسمیر خون محیطی.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Folate Deficiency:</strong> آنمی مشابه می‌دهد اما <strong>علائم عصبی ندارد</strong>.</li>
+                        <li><strong>MDS (Myelodysplastic Syndrome):</strong> در افراد مسن باید شک کرد، اما معمولاً پان‌سیتوپنی می‌دهد و به B12 پاسخ نمی‌دهد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>شروع جایگزینی B12.</li>
+                        <li>بررسی علت (آتروفی معده، مصرف متفورمین طولانی، سوء تغذیه).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>آمپول‌های B12 در ایران معمولاً ۱۰۰ یا ۱۰۰۰ میکروگرمی هستند (سیانوکوبالامین). فرم ۱۰۰۰ ارجح است.</p>
+
+                    <div class="rx-box">
+                        Amp Vitamin B12 1000 mcg<br>
+                        No: 6<br>
+                        دستور: هفته‌ای یک عدد عضلانی (تا ۶ هفته)، سپس ماهیانه یک عدد.
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> تجویز فولیک اسید به تنهایی! اگر کمبود B12 باشد و فقط فولیک اسید بدهید، آنمی اصلاح می‌شود اما <strong>آسیب عصبی پیشرفت می‌کند و دائمی می‌شود</strong>.</p>
+                    <p><strong>Patient Ed:</strong> "این آمپول‌ها برای ترمیم اعصاب شما حیاتی هستند. گزگز دست و پا دیرتر از کم‌خونی خوب می‌شود، صبور باشید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. لکه‌های کبودی ناگهانی (The Purple Spots)</h3>
+                    <div>
+                        <span class="tag">Urgent</span>
+                        <span class="tag">Young Female</span>
+                        <span class="tag">Platelet</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>دختر ۲۲ ساله با شکایت لکه‌های قرمز ریز روی ساق پا (Petechiae) و کبودی‌های بی دلیل (Ecchymosis) مراجعه کرده. دیشب خونریزی بینی داشته که به سختی بند آمده. سابقه دارو ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>پتشی و پورپورا در اندام تحتانی. طحال لمس نمی‌شود (ارزشمند). تب ندارد.</p>
+                    <h4>Lab Data:</h4>
+                    <p>WBC: Normal, Hb: 13, Plt: 25,000 /mm3 (Low).<br>PBS: پلاکت کم، گلبول‌ها نرمال.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص اولیه و خط اول درمان دارویی در صورت نیاز؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: ترومبوسیتوپنی ایمنی (ITP)</h3>
+                    <p><strong>Key Reasoning:</strong> ترومبوسیتوپنی ایزوله (فقط پلاکت پایین است) در بیمار با حال عمومی خوب و بدون اسپلنومگالی (بزرگی طحال).</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>TTP (Tromobotic Thrombocytopenic Purpura):</strong> بیمار بدحال است، تب، علائم عصبی و آنمی همولیتیک دارد (اورژانس مرگبار).</li>
+                        <li><strong>Acute Leukemia:</strong> معمولاً با کاهش یا افزایش شدید گلبول‌های سفید و آنمی همراه است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>اگر پلاکت بالای ۳۰،۰۰۰ است و خونریزی فعال ندارد -&gt; تحت نظر گرفتن (Observation).</li>
+                        <li>اگر زیر ۳۰،۰۰۰ یا خونریزی مخاطی دارد -&gt; شروع کورتیکواستروئید.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>پردنیزولون خوراکی خط اول است. دوز معمول ۱ میلی‌گرم بر کیلوگرم است.</p>
+
+                    <div class="rx-box">
+                        Tab Prednisolone 50 mg<br>
+                        No: 10<br>
+                        دستور: روزانه یک عدد صبح‌ها (همراه صبحانه).<br>
+                        Tab Pantoprazole 40 mg (جهت محافظت معده)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> ترانسفوزیون پلاکت ممنوع! در ITP پلاکت تزریقی توسط آنتی‌بادی‌های بیمار سریعاً نابود می‌شود و فقط مثل "ریختن بنزین روی آتش" سیستم ایمنی را تحریک می‌کند (مگر در خونریزی‌های تهدید کننده حیات).</p>
+                    <p><strong>Referral:</strong> ارجاع فوری به هماتولوژیست جهت بیوپسی مغز استخوان (در صورت نیاز) و ادامه درمان.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. ادرار تیره بعد از باقالی (The Dark Urine)</h3>
+                    <div>
+                        <span class="tag">Emergency</span>
+                        <span class="tag">Child/Adult</span>
+                        <span class="tag">Hemolysis</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>پسر ۵ ساله (اهل شمال ایران) با شکایت ضعف ناگهانی، رنگ‌پریدگی شدید و ادرار به رنگ "کوکاکولا" مراجعه کرده. مادرش می‌گوید دیروز باقالی پلو خورده‌اند.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>ایکتریک (زردی صلبیه). تاکی‌کاردی (HR=130). رنگ‌پریدگی شدید.</p>
+                    <h4>Lab Data:</h4>
+                    <p>Hb: 7.5 g/dL (افت ناگهانی)<br>Bilirubin Total: 4.5 (Indirect dominant)<br>U/A: Blood (+++) but RBC (0-1) -&gt; (Hemoglobinuria).</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و اقدام حیاتی اولیه؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: همولیز حاد ناشی از فاویسم (G6PD Deficiency)</h3>
+                    <p><strong>Key Reasoning:</strong> شرح حال مصرف اکسیدان (باقالی) در منطقه اندمیک (ایران) + همولیز داخل عروقی (هموگلوبینوری/ادرار تیره) + زردی.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Autoimmune Hemolytic Anemia (AIHA):</strong> تست کومبس (Coombs) مثبت می‌شود (در فاویسم منفی است).</li>
+                        <li><strong>Hepatitis A:</strong> آنزیم‌های کبدی (ALT/AST) به شدت بالا می‌روند و ادرار پررنگ ناشی از بیلی‌روبین است نه هموگلوبین.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li><strong>هیدراتاسیون:</strong> مهمترین اقدام سرم‌تراپی جهت پیشگیری از نارسایی کلیه (ناشی از رسوب هموگلوبین) است.</li>
+                        <li>ترانسفوزیون خون: اگر هموگلوبین خیلی پایین باشد یا علائم همودینامیک داشته باشد.</li>
+                    </ul>
+
+                    <h4>Prescription (Supportive):</h4>
+                    <p>داروی خاصی ندارد. درمان حمایتی است.</p>
+
+                    <div class="rx-box">
+                        1. Serum Normal Saline 1000 cc | Stats (فوری)<br>
+                        2. Check Hb q6h<br>
+                        3. Admit to Pediatrics Ward (بستری)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> چک کردن سطح آنزیم G6PD در زمان حمله حاد! در زمان همولیز، گلبول‌های پیر (که فاقد آنزیم بودند) لیز شده‌اند و گلبول‌های جوان (رتیکولوسیت‌ها) آنزیم نرمال دارند -&gt; نتیجه "کاذب نرمال" می‌شود. تست باید ۳ ماه بعد تکرار شود.</p>
+                    <p><strong>Patient Ed:</strong> "لیست داروهای ممنوعه (آسپرین، کوتریموکسازول، نالیدیکسیک اسید، باقالی، نفتالین) را همیشه همراه داشته باشید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. سرفه طولانی بعد از سرماخوردگی (The Lingering Cough)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Adult</span>
+                        <span class="tag">Infectious</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۳۰ ساله، کارمند، با شکایت سرفه‌های خلط‌دار که از ۱۰ روز پیش (بعد از یک سرماخوردگی) شروع شده مراجعه کرده. تب و لرز ندارد اما سرفه‌ها شب‌ها بدتر می‌شود.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>علائم حیاتی پایدار. سمع ریه (Auscultation) پاک است یا ویزینگ بازدمی خفیف و پراکنده شنیده می‌شود. کراکل (Rales) ندارد.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">آیا آنتی‌بیوتیک لازم است؟ تشخیص و نسخه شما؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: برونشیت حاد (Acute Bronchitis)</h3>
+                    <p><strong>Key Reasoning:</strong> سرفه حاد (کمتر از ۳ هفته) همراه با خلط، بدون شواهد پنومونی (تب بالا، کراکل، تاکی‌پنه). ۹۰٪ موارد ویروسی است.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Pneumonia:</strong> سمع ریه در برونشیت معمولاً پاک است، اما در پنومونی کراکل لوکالیزه یا صدای برونکیال داریم.</li>
+                        <li><strong>Post-nasal Drip (PND):</strong> معمولاً با صاف کردن گلو (Throat clearing) و احساس ترشح پشت حلق همراه است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>اطمینان بخشی به بیمار که "سرفه ممکن است تا ۳ هفته طول بکشد".</li>
+                        <li><strong>آنتی‌بیوتیک ممنوع است</strong> (مگر در موارد خاص مثل شک به سیاه سرفه).</li>
+                        <li>درمان علامتی (شربت ضدسرفه/اکسپکتورانت).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>بیماران ایرانی اغلب اصرار بر دریافت "پنی‌سیلین" یا "آموکسی‌سیلین" دارند. توضیح دهید که "چیرک خشک‌کن روی ویروس اثر ندارد". شربت دکسترومتورفان یا برم‌هگزین گزینه‌های خوبی هستند.</p>
+
+                    <div class="rx-box">
+                        1. Syr Dextromethorphan-P (Pseudoephedrine)<br>
+                        No: 1<br>
+                        دستور: هر ۸ ساعت ۵ سی‌سی (یک قاشق مرباخوری)<br><br>
+                        2. Tab Acetaminophen 500 mg<br>
+                        No: 10<br>
+                        دستور: در صورت بدن‌درد یا تب
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> اگر بیمار سیگاری است و سن بالای ۴۵ سال دارد و تغییر در ماهیت سرفه ایجاد شده -&gt; شک به COPD یا بدخیمی.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. تنگی نفس شبانه (The Nighttime Wheeze)</h3>
+                    <div>
+                        <span class="tag">Urgent/Routine</span>
+                        <span class="tag">Young Female</span>
+                        <span class="tag">Airway</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۲۲ ساله دانشجو، با شکایت تنگی نفس که "موقع امتحانات" و "هوای سرد" بدتر می‌شود. هفته‌ای ۳-۴ بار شب‌ها با سرفه و احساس تنگی نفس از خواب بیدار می‌شود.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>سمع ریه: ویزینگ (Wheezing) بازدمی در دو طرف. زمان بازدم طولانی شده است.</p>
+                    <h4>Spirometry:</h4>
+                    <p>FEV1/FVC &lt; 70%. افزایش FEV1 بیش از ۱۲٪ بعد از اسپری سالبوتامول (Reversible).</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و رژیم دارویی "کنترل کننده" (Controller)؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: آسم (Asthma) - کنترل نشده</h3>
+                    <p><strong>Key Reasoning:</strong> علائم متغیر تنفسی (ویز، سرفه شبانه) + برگشت‌پذیری در اسپیرومتری.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Vocal Cord Dysfunction (VCD):</strong> معمولاً استریدور دمی دارد و به اسپری جواب نمی‌دهد (اغلب با آسم اشتباه می‌شود).</li>
+                        <li><strong>GERD:</strong> رفلاکس می‌تواند سرفه مزمن بدهد، اما ویزینگ واضح دوطرفه کمتر شایع است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>این بیمار نیاز به "کنترل کننده" (کورتون استنشاقی - ICS) دارد، نه فقط اسپری سالبوتامول موقع حمله.</li>
+                        <li>پله درمانی (Step 2 or 3): دوز کم ICS + فورمترول (یا سالبوتامول PRN).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>اسپری‌های ترکیبی (Fluticasone/Salmeterol) در ایران بسیار رایجند (مثل Seroflo یا Flusalm). اما طبق گایدلاین جدید GINA، ترکیب "بودزوناید/فورمترول" (Symbicort) به عنوان PRN ارجح است.</p>
+
+                    <div class="rx-box">
+                        1. Inhaler Salbutamol (Ventolin) 100mcg<br>
+                        No: 1<br>
+                        دستور: فقط در صورت تنگی نفس، ۲ پاف زده شود.<br><br>
+                        2. Inhaler Fluticasone 125mcg (Floxi-Tide)<br>
+                        No: 1<br>
+                        دستور: هر ۱۲ ساعت، ۲ پاف زده شود (حتما بعدش دهان شسته شود).
+                    </div>
+
+                    <p><strong>Patient Education:</strong> "اسپری نارنجی (فلوتیکازون) درمان اصلی شماست و التهاب را می‌خواباند. اسپری آبی (سالبوتامول) فقط مسکن موقت است. اسپری نارنجی را حتی وقتی خوب هستید قطع نکنید."</p>
+                    <p><strong>Ref:</strong>  - آموزش نحوه استفاده از اسپری یا دمیار (Spacer) حیاتی است.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. تب و خلط زنگ‌زده (The Rusty Sputum)</h3>
+                    <div>
+                        <span class="tag">Emergency/Routine</span>
+                        <span class="tag">Middle Age</span>
+                        <span class="tag">Infectious</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۵۲ ساله، با شروع ناگهانی تب و لرز شدید، درد قفسه سینه (پلورتیک) و سرفه با خلط رنگی (Rust-colored) مراجعه کرده است.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>Temp: 38.9°C, RR: 24, Sat: 93%.<br>سمع ریه: صدای کراکل (Fine crackles) در قاعده ریه راست. صدای برونکیال در همان ناحیه.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">آیا بیمار نیاز به بستری دارد؟ انتخاب آنتی‌بیوتیک سرپایی در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: پنومونی اکتسابی از جامعه (CAP)</h3>
+                    <p><strong>Key Reasoning:</strong> تب حاد + علائم تنفسی + یافته‌های فوکال در سمع (کراکل/برونکیال) = پنومونی.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Acute Bronchitis:</strong> سمع ریه معمولاً منتشر است و کراکل لوکالیزه ندارد.</li>
+                        <li><strong>Pulmonary Embolism:</strong> درد پلورتیک دارد اما تب بالا و خلط چرکی نادر است (مگر اینفارکشن ریه).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>محاسبه امتیاز <strong>CURB-65</strong>: (Confusion, Urea, RR&gt;30, BP&lt;90/60, Age&gt;65). بیمار ما امتیاز ۰ دارد -&gt; درمان سرپایی.</li>
+                        <li></li>
+                    </ul>
+
+                    <h4>Antibiotic Resistance Alert (Iran):</h4>
+                    <p>مقاومت پنوموکوک به ماکرولیدها (آزیترومایسین) در ایران بالاست (&gt;۳۰٪). بنابراین <strong>آزیترومایسین به تنهایی (Monotherapy) ممنوع است</strong>. خط اول آموکسی‌سیلین دوز بالا است.</p>
+
+                    <div class="rx-box">
+                        1. Tab Amoxicillin 500 mg (در ایران کپسول ۵۰۰ رایج است)<br>
+                        No: 30<br>
+                        دستور: هر ۸ ساعت <strong>دو عدد</strong> (۱ گرم) میل شود.<br>
+                        (یا Tab Co-Amoxiclav 625 هر ۸ ساعت)<br><br>
+                        2. Tab Acetaminophen Codeine<br>
+                        No: 20<br>
+                        دستور: هر ۶ ساعت برای کنترل تب و درد سینه.
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> عدم فالوآپ. به بیمار بگویید اگر بعد از ۴۸ ساعت تب قطع نشد یا تنگی نفس بدتر شد، فوراً برگردد.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. تشدید تنگی نفس سیگاری (The Smoker's Crisis)</h3>
+                    <div>
+                        <span class="tag">Urgent</span>
+                        <span class="tag">Elderly Male</span>
+                        <span class="tag">COPD</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۶۸ ساله، سیگاری قهار (۴۰ پاکت/سال)، با سابقه COPD. از ۳ روز پیش دچار افزایش تنگی نفس، افزایش حجم خلط و "چرکی شدن" رنگ خلط شده است.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>Sat: 89% (در هوای اتاق). استفاده از عضلات فرعی تنفسی. بازدم طولانی. ویزینگ دوطرفه.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">سه رکن اصلی درمان دارویی در حمله COPD چیست؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: حمله حاد COPD (AECOPD)</h3>
+                    <p><strong>Key Reasoning:</strong> معیارهای آنتونیسن (Anthonisen): ۱. افزایش تنگی نفس ۲. افزایش حجم خلط ۳. تغییر رنگ خلط (چرکی). بیمار هر سه را دارد (Type 1).</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Heart Failure (CHF):</strong> در سمع رال (کراکل) خیس دوطرفه دارد و ورید گردن برجسته است (JVP).</li>
+                        <li><strong>Pneumothorax:</strong> صداهای تنفسی در یک طرف حذف می‌شود (در COPD بولوز محتمل است).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>اکسیژن (هدف ساتوریشن ۸۸-۹۲٪، بالاتر نبرید چون درایو تنفسی سرکوب می‌شود).</li>
+                        <li><strong>سه رکن درمان:</strong> برونکودیلاتور + کورتون سیستمیک + آنتی‌بیوتیک.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>اسپری "آتروونت/سالبوتامول" (Combivent) یا نبولایز آن بسیار موثر است. آنتی‌بیوتیک انتخابی کوآموکسی‌لاو یا آزیترومایسین است.</p>
+
+                    <div class="rx-box">
+                        1. Spray Ipratropium/Salbutamol (Combivent)<br>
+                        No: 1<br>
+                        دستور: هر ۴ ساعت ۴ پاف (با دمیار).<br><br>
+                        2. Tab Prednisolone 50 mg<br>
+                        No: 5<br>
+                        دستور: روزانه یک عدد صبح‌ها (فقط برای ۵ روز).<br><br>
+                        3. Tab Co-Amoxiclav 625 mg<br>
+                        No: 20<br>
+                        دستور: هر ۸ ساعت یک عدد.
+                    </div>
+
+                    <p><strong>Pitfall:</strong> تجویز طولانی مدت کورتون. در حمله COPD، درمان ۵ روزه با ۴۰-۵۰ میلی‌گرم پردنیزولون کافی است و نیازی به Taper (کاهش تدریجی) ندارد.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. پارادوکس ریه پاک (The Silent Killer)</h3>
+                    <div>
+                        <span class="tag">Emergency</span>
+                        <span class="tag">Female 35y</span>
+                        <span class="tag">Vascular</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۳۵ ساله، مصرف کننده قرص ضدبارداری (OCP)، با شروع ناگهانی تنگی نفس و تپش قلب مراجعه کرده. درد قفسه سینه با نفس عمیق دارد. سرفه ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>Tachycardia (HR: 110). Sat: 90%.<br>سمع ریه: <strong>کاملاً نرمال</strong> (بدون ویز یا رال). تورم خفیف و درد در ساق پای چپ دارد.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص حیاتی که نباید از دست بدهید؟ اقدام بعدی؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: آمبولی ریه (Pulmonary Embolism - PE)</h3>
+                    <p><strong>Key Reasoning:</strong> ترکیب "تنگی نفس ناگهانی" + "ریه پاک در سمع" + "هیپوکسی" + "ریسک فاکتور (OCP)"، قویاً مطرح کننده PE است.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Panic Attack:</strong> تاکی‌کاردی و تنگی نفس دارد، اما <strong>افت اکسیژن (Desaturation) ندارد</strong>.</li>
+                        <li><strong>Pneumothorax:</strong> صداهای تنفسی کاهش می‌یابد و در دق هیپررزونانس دارد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>محاسبه <strong>امتیاز ولز (Wells Score)</strong>: علائم DVT (۳) + محتمل‌ترین تشخیص (۳) + تاکی‌کاردی (۱.۵) = امتیاز بالا.</li>
+                        <li></li>
+                        <li>بیمار High Probability است -&gt; <strong>D-Dimer چک نکنید!</strong> مستقیماً سی‌تی آنژیوگرافی (CT-PA) لازم است.</li>
+                    </ul>
+
+                    <div class="rx-box">
+                        Referral / اعزام:<br>
+                        اعزام فوری با آمبولانس به مرکز مجهز به سی‌تی‌اسکن.<br>
+                        (اکسیژن‌تراپی و برقراری رگ باز در مسیر).
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> فرستادن بیمار برای D-Dimer وقتی شک بالینی بالاست (High Pretest Probability). منفی کاذب D-Dimer می‌تواند جان بیمار را به خطر بیندازد. در این بیمار تصویربرداری واجب است.</p>
+                    <p><strong>Patient Ed:</strong> "این وضعیت اورژانسی است و مربوط به لخته خون است. نباید با پای خودتان راه بروید، با برانکارد منتقل می‌شوید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. سنگینی قفسه سینه در سربالایی (The Uphill Battle)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Male 55y</span>
+                        <span class="tag">Ischemic</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۵۵ ساله، سیگاری، با شکایت احساس "فشار و سنگینی" پشت جناغ سینه که فقط هنگام بالا رفتن از پله یا سربالایی ایجاد می‌شود و با ۳-۵ دقیقه استراحت کاملاً برطرف می‌شود. درد به بازوی چپ تیر می‌کشد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>BP: 140/90. سمع قلب نرمال (بدون سوفل یا گالوب). سمع ریه پاک.</p>
+                    <h4>Lab Data:</h4>
+                    <p>ECG (Resting): Normal Sinus Rhythm, No ST changes.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص شما و "چهار داروی اصلی" (Four Pillars) برای پیشگیری ثانویه؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: آنژین پایدار (Chronic Stable Angina)</h3>
+                    <p><strong>Key Reasoning:</strong> درد تیپیک آنژینی (فشارنده، مرتبط با فعالیت، بهبود با استراحت) در فرد دارای ریسک فاکتور. نرمال بودن نوار قلب در حالت استراحت آنژین را رد نمی‌کند.</p>
+                    
+
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>GERD:</strong> سوزش سردل معمولاً با غذا خوردن و دراز کشیدن بدتر می‌شود، نه لزوماً با فعالیت فیزیکی.</li>
+                        <li><strong>Costochondritis:</strong> درد با لمس قفسه سینه (Palpation) تشدید می‌شود (تندرنس دارد) که در آنژین نداریم.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>کنترل ریسک فاکتورها (ترک سیگار، کنترل فشار).</li>
+                        <li>درخواست تست ورزش (Exercise Test) یا اسکن هسته‌ای برای تایید ایسکمی.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>در ایران، استاتین و آسپرین برای همه این بیماران (مگر منع مصرف) شروع می‌شود. متورال (Metoral) رایج‌ترین بتا-بلاکر موجود است.</p>
+
+                    <div class="rx-box">
+                        1. Tab ASA 80 mg | No: 100 | روزانه یک عدد (بعد از ناهار)<br>
+                        2. Tab Atorvastatin 20 mg | No: 100 | شبی یک عدد<br>
+                        3. Tab Metoprolol 50 mg (Metoral) | No: 100 | نصف قرص صبح، نصف قرص شب (با کنترل ضربان)<br>
+                        4. Pearl TNG 0.4 mg (نیتروگلیسیرین) | No: 1 bottle | زیرزبانی فقط در صورت درد سینه
+                    </div>
+
+                    <p><strong>Pitfall:</strong> عدم آموزش نحوه مصرف TNG (زیرزبانی). به بیمار بگویید اگر با ۳ عدد پرل (هر ۵ دقیقه) درد ساکت نشد، اورژانس ۱۱۵ خبر کند.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. سردرد پشت سر (The Silent Pressure)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Female 48y</span>
+                        <span class="tag">HTN</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۴۸ ساله با شکایت سردرد مبهم در ناحیه اکسیپیتال (پشت سر) که صبح‌ها بیشتر است مراجعه کرده. سابقه بیماری خاصی ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>BP: 160/100 mmHg (در دو نوبت با فاصله ۱۵ دقیقه چک شده). BMI: 29. معاینه ته چشم (Fundoscopy) نرمال.</p>
+                    <h4>Lab Data:</h4>
+                    <p>Cr: 0.9, K: 4.2, U/A: Protein (-).</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص مرحله فشار خون و مدیریت دارویی خط اول در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: پرفشاری خون مرحله ۲ (Stage 2 Hypertension)</h3>
+                    <p><strong>Key Reasoning:</strong> فشار سیستولیک بالای ۱۶۰ یا دیاستولیک بالای ۱۰۰. چون آسیب ارگان هدف (رتینوپاتی، کراتینین بالا، پروتئینوری) ندارد، Hypertensive Urgency محسوب نمی‌شود ولی نیاز به درمان دارویی دارد.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>White Coat Hypertension:</strong> اگر در منزل فشارها نرمال است (نیاز به هولتر فشار یا جدول فشار منزل دارد).</li>
+                        <li><strong>Secondary HTN:</strong> در این سن کمتر محتمل است، مگر علائمی مثل فلاشینگ (فئوکروموسیتوما) یا پتاسیم پایین (کون) داشته باشد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>توصیه اکید به رژیم کم‌نمک (DASH) و کاهش وزن.</li>
+                        <li>شروع درمان دارویی (تک دارویی یا ترکیبی).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>لوزارتان (Losartan) یا والزارتان در ایران بسیار پرمصرف و با عارضه کم هستند. ترکیب آن با دوز کم دیورتیک (HCTZ) اثر عالی دارد.</p>
+
+                    <div class="rx-box">
+                        1. Tab Losartan 25 mg<br>
+                        No: 60<br>
+                        دستور: صبح و شب یک عدد (پایش فشار)<br>
+                        *اگر بعد از ۲ هفته کنترل نشد، تبدیل به Losartan-H (50/12.5) صبح‌ها شود.
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> پایین آوردن سریع فشار خون در مطب با قرص زیرزبانی (کاپتوپریل) برای بیمار بدون علامت خطرناک است (ریسک ایسکمی مغزی). درمان باید تدریجی و خوراکی باشد.</p>
+                    <p><strong>Patient Ed:</strong> "فشار خون قاتل خاموش است. حتی اگر سردردتان خوب شد، قرص را قطع نکنید. نمکدان را از سفره حذف کنید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. تپش قلب نامنظم (The Irregular Storm)</h3>
+                    <div>
+                        <span class="tag">Urgent/Routine</span>
+                        <span class="tag">Male 68y</span>
+                        <span class="tag">Arrhythmia</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۶۸ ساله با سابقه فشار خون، با شکایت تپش قلب و "خال‌خالی شدن" ضربان از ۲ روز پیش مراجعه کرده. تنگی نفس خفیف دارد ولی درد سینه ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>نبض نامنظم (Irregularly Irregular). HR: 120 bpm. BP: 130/80.</p>
+                    <h4>ECG:</h4>
+                    <p>فاقد موج P واضح، فواصل R-R کاملاً متغیر، تاکی‌کاردی با کمپلکس باریک.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص، استراتژی کنترل (Rate vs Rhythm) و پیشگیری از سکته؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: فیبریلاسیون دهلیزی (Atrial Fibrillation - AF)</h3>
+                    <p><strong>Key Reasoning:</strong> نبض "نامنظمِ نامنظم" و EKG کلاسیک بدون موج P.</p>
+                    
+
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Multifocal Atrial Tachycardia (MAT):</strong> معمولاً در بیماران COPD دیده می‌شود و امواج P با مورفولوژی‌های مختلف دارد.</li>
+                        <li><strong>Frequent PVCs:</strong> نبض نامنظم است اما در نوار قلب موج P زمینه سینوسی دیده می‌شود.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li><strong>Rate Control:</strong> هدف اولیه در اورژانس/مطب کاهش ضربان به زیر ۱۱۰ است.</li>
+                        <li><strong>Stroke Prevention:</strong> محاسبه CHA2DS2-VASc Score. بیمار ما (سن&gt;۶۵، فشارخون) حداقل ۲ امتیاز دارد -&gt; نیاز قطعی به آنتی‌کوآگولانت.</li>
+                    </ul>
+
+                    <h4>Prescription (Iran Context):</h4>
+                    <p>متورال (Metoprolol) برای کنترل ضربان. برای رقیق‌سازی خون، "ریواروکسابان" (آکسابین/ریواروکس) یا "آپیکسابان" در ایران جایگزین وارفارین شده‌اند (نیاز به چک PT ندارند).</p>
+
+                    <div class="rx-box">
+                        1. Tab Metoprolol 50 mg (Metoral) | No: 60 | هر ۱۲ ساعت یک عدد (تنظیم دوز بر اساس ضربان)<br>
+                        2. Tab Rivaroxaban 20 mg (Axabin) | No: 30 | روزانه یک عدد همراه با ناهار (کامل)<br>
+                        3. Referral to Cardiologist (برای اکوکاردیوگرافی)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> اگر شروع AF کمتر از ۴۸ ساعت است و بیمار ناپایدار است (فشار پایین، درد سینه) -&gt; کاردیوورژن الکتریکی (D/C Shock) اورژانسی نیاز است.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. تنگی نفس شبانه و ورم پا (The Wet Patient)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Elderly</span>
+                        <span class="tag">CHF</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۷۲ ساله با سابقه نارسایی قلبی (EF=35%) مراجعه کرده. می‌گوید "شب‌ها مجبورم ۳ تا بالش زیر سرم بگذارم تا نفس بکشم" (Orthopnea). پاهایش ورم کرده است.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>JVP برجسته. کراکل در قاعده هر دو ریه (Bi-basal rales). ادم گوده گذار (Pitting Edema) اندام تحتانی ++.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص وضعیت فعلی و تعدیل داروی دیورتیک؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: تشدید نارسایی قلبی (Acute Decompensated Heart Failure - ADHF)</h3>
+                    <p><strong>Key Reasoning:</strong> علائم احتقان (Congestion): ارتوپنه، ادم محیطی، رال ریوی و JVP بالا.</p>
+                    
+
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>CKD / Nephrotic Syndrome:</strong> ادم دارند اما JVP معمولاً بالا نیست (مگر در اورلود حجم) و ارتوپنه کمتر شایع است.</li>
+                        <li><strong>DVT:</strong> ورم معمولاً یک طرفه است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>افزایش دوز دیورتیک لوپ (فروزماید) برای کاهش حجم.</li>
+                        <li>ادامه داروهای اصلی نارسایی قلب (GDMT) مثل لوزارتان و کارودیلول (مگر فشار خون خیلی پایین باشد).</li>
+                        <li>محدودیت مصرف نمک و آب.</li>
+                    </ul>
+
+                    <h4>Prescription (Iran Context):</h4>
+                    <p>قرص فوروزماید (لازیکس) ۴۰ میلی‌گرمی در ایران موجود است. اگر بیمار قبلاً روزی ۱ عدد می‌خورده، موقتاً دو برابر کنید.</p>
+
+                    <div class="rx-box">
+                        1. Tab Furosemide 40 mg (Lasix)<br>
+                        No: 30<br>
+                        دستور: صبح و عصر یک عدد (تا زمان خوابیدن ورم، سپس دوز کاهش یابد).<br><br>
+                        2. Tab Losartan 25 mg (ادامه درمان قبلی)<br>
+                        3. Tab Carvedilol 6.25 mg (ادامه درمان قبلی)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> تجویز NSAID (مثل دیکلوفناک یا ناپروکسن) برای دردهای این بیماران. NSAID باعث احتباس آب و نمک شده و نارسایی قلب را بدتر می‌کند.</p>
+                    <p><strong>Patient Ed:</strong> "هر روز صبح ناشتا خودتان را وزن کنید. اگر در یک روز ۱ کیلوگرم اضافه کردید، یعنی آب در بدنتان جمع شده و باید فوراً مراجعه کنید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. درد خنجری سینه (The Sharp Stab)</h3>
+                    <div>
+                        <span class="tag">Urgent</span>
+                        <span class="tag">Male 30y</span>
+                        <span class="tag">Inflammatory</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۳۰ ساله با درد شدید و تیز (Sharp) در وسط قفسه سینه مراجعه کرده. درد با نفس عمیق و سرفه بدتر می‌شود (Pleuritic) و وقتی به جلو خم می‌شود (Leaning forward) آرام می‌شود. یک هفته پیش علائم شبه‌آنفولانزا داشته.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>در سمع قلب صدای "سایش" (Friction Rub) شنیده می‌شود.</p>
+                    <h4>ECG:</h4>
+                    <p>بالا رفتن قطعه ST به صورت منتشر (Diffuse ST Elevation) در اکثر لیدها + پایین افتادن قطعه PR.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و درمان دارویی استاندارد؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: پریکarditis حاد (Acute Pericarditis)</h3>
+                    <p><strong>Key Reasoning:</strong> درد با پوزیشن تغییر می‌کند (نشستن و خم شدن به جلو بهترش می‌کند) + صدای مالش پریکارد + تغییرات نوار قلب.</p>
+                    
+
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Acute MI:</strong> درد معمولاً فشارنده است، با پوزیشن تغییر نمی‌کند و ST Elevation در لیدهای خاص (منطقه‌ای) است همراه با تغییرات متقابل (Reciprocal).</li>
+                        <li><strong>Pneumonia/Pleurisy:</strong> درد پلورتیک دارد اما تغییرات نواری خاص پریکاردیت را ندارد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>درمان ضدالتهابی با دوز بالا.</li>
+                        <li>افزودن کلشی‌سین برای کاهش ریسک عود.</li>
+                        <li>محدودیت فعالیت ورزشی تا ۳ ماه.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>بروفن (Ibuprofen) یا آسپیرین دوز بالا استفاده می‌شود. کلشی‌سین (Colchicine) 1mg در ایران موجود است.</p>
+
+                    <div class="rx-box">
+                        1. Tab Ibuprofen 400 mg<br>
+                        No: 60<br>
+                        دستور: هر ۸ ساعت یک عدد (با معده پر) به مدت ۲ هفته.<br><br>
+                        2. Tab Colchicine 1 mg<br>
+                        No: 60<br>
+                        دستور: روزانه نصف قرص (0.5 mg) صبح و شب به مدت ۳ ماه.<br><br>
+                        3. Cap Omeprazole 20 mg (جهت محافظت معده)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> غافل شدن از تامپوناد! اگر بیمار افت فشار خون، صدای قلب مبهم و JVP خیلی بالا دارد، اورژانس حیاتی است (نبض پارادوکس را چک کنید).</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. گلودرد چرکی بدون سرفه (The Classic Throat)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Young Adult</span>
+                        <span class="tag">Upper Respiratory</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>پسر ۱۸ ساله‌ای با شروع ناگهانی گلودرد شدید و تب ۳۹ درجه مراجعه کرده. سرفه، آبریزش بینی و کونژنکتیویت ندارد. بلع دردناک است.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>اگزودای سفید روی لوزه‌ها (Tonsillar Exudate). پتشی روی کام نرم. لنفادنوپاتی تندر گردنی قدامی.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص شما چیست و دقیق‌ترین درمان در ایران (با توجه به مقاومت‌ها)؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: فارنژیت استرپتوکوکی (Strep Throat)</h3>
+                    <p><strong>Key Reasoning:</strong> معیارهای Centor Score: تب + اگزودا + آدنوپاتی دردناک + <strong>عدم وجود سرفه</strong>. (امتیاز ۴ از ۴ = درمان آنتی‌بیوتیکی تجربی).</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Infectious Mononucleosis:</strong> معمولاً اسپلنومگالی (بزرگی طحال) و لنفادنوپاتی گردنی خلفی دارد و شروع تدریجی‌تر است.</li>
+                        <li><strong>Viral Pharyngitis:</strong> با سرفه، آبریزش بینی و علائم سرماخوردگی همراه است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>نیاز به کشت گلو در بزرگسالان با علائم تیپیک نیست (مگر شک به مقاومت یا عود).</li>
+                        <li>هیدراتاسیون و قرقره آب نمک.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p><strong>هشدار مقاومت:</strong> مقاومت استرپتوکوک به <strong>آزیترومایسین و اریترومایسین</strong> در ایران بالاست. درمان انتخابی پنی‌سیلین است. اگر بیمار تزریقی قبول نمی‌کند، آموکسی‌سیلین خوراکی.</p>
+
+                    <div class="rx-box">
+                        Amp Penicillin 6.3.3 (800,000 U)<br>
+                        No: 1<br>
+                        دستور: عضلانی عمیق با تست حساسیت.<br>
+                        <br>
+                        <em>Alternative (Oral):</em><br>
+                        Cap Amoxicillin 500 mg | No: 20 | هر ۸ ساعت
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> تجویز آمپی‌سیلین یا آموکسی‌سیلین در بیماری که مونوکلئوز دارد باعث راش پوستی شدید می‌شود. اگر شک به "مونو" دارید، پنی‌سیلین بزنید.</p>
+                    <p><strong>Patient Ed:</strong> "این آمپول برای جلوگیری از روماتیسم قلبی ضروری است. حتماً پس از تزریق ۲۰ دقیقه در درمانگاه بمانید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. کمردرد و عرق شبانه (The Unpasteurized Cheese)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Adult</span>
+                        <span class="tag">Zoonosis</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۳۵ ساله دامدار، با شکایت کمردرد شدید و دردهای مفصلی که ۲ ماه طول کشیده. شکایت از تب‌های موج‌دار (Undulating) و تعریق شدید شبانه (بوی کپک) دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>تندرنس روی مهره‌های کمری و مفاصل ساکروایلیاک. هپاتواسپلنومگالی خفیف.</p>
+                    <h4>Lab Data:</h4>
+                    <p>ESR: 60, CRP: Positive.<br>Wright: 1/320, 2ME: 1/160.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص قطعی و رژیم درمانی استاندارد خوراکی در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: بروسلوز (تب مالت) - Brucellosis</h3>
+                    <p><strong>Key Reasoning:</strong> شغل (دامدار) + تعریق شبانه بدبو + کمردرد (ساکروایلیت) + سرولوژی مثبت (رایت &gt; ۱/۸۰ و ۲ME مثبت).</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Tuberculosis (Pott's Disease):</strong> درگیری ستون فقرات می‌دهد اما سیر طولانی‌تر و تخریب مهره‌ای در عکس دارد.</li>
+                        <li><strong>Lumbar Disc Herniation:</strong> تب و تعریق و ESR بالا ندارد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>بررسی درگیری‌های دیگر (اکوکاردیوگرافی اگر سوفل دارد، آنزیم کبد).</li>
+                        <li>درمان باید ترکیبی و طولانی‌مدت باشد.</li>
+                    </ul>
+
+                    <h4>Local Treatment Strategy:</h4>
+                    <p>در ایران رژیم استاندارد سازمان بهداشت جهانی (داکسی‌سایکلین + ریفامپین) برای حداقل ۸ هفته توصیه می‌شود. استرپتومایسین تزریقی جایگزین ریفامپین در موارد شدید است.</p>
+
+                    <div class="rx-box">
+                        1. Cap Doxycycline 100 mg | No: 60 | هر ۱۲ ساعت وسط غذا (با لیوان آب پر)<br>
+                        2. Cap Rifampin 300 mg | No: 60 | هر ۱۲ ساعت (با معده خالی)<br>
+                        <br>
+                        *مدت درمان: حداقل ۸ هفته.
+                    </div>
+
+                    <p><strong>Pitfall:</strong> درمان تک‌دارویی منجر به عود قطعی می‌شود. قطع زود هنگام درمان (به محض قطع تب) شایع‌ترین اشتباه است.</p>
+                    <p><strong>Patient Ed:</strong> "ریفامپین ادرار و اشک شما را نارنجی می‌کند، نترسید. لبنیات محلی نجوشیده دیگر نخورید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. زخم دهانه آتشفشانی (The Volcano Ulcer)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Any Age</span>
+                        <span class="tag">Parasitic</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>دختر ۱۰ ساله اهل اصفهان، با ضایعه پوستی روی ساعد دست راست که از ۲ ماه پیش ایجاد شده و خوب نمی‌شود. ضایعه درد و خارش ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>یک زخم ۲ سانتی‌متری با حاشیه برجسته و سفت (Indurated) و مرکز فرورفته (Crusted). لنفادنوپاتی ندارد.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص بالینی و نحوه مدیریت در سطح GP؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: لیشمانیوز جلدی (سالک) - Cutaneous Leishmaniasis</h3>
+                    <p><strong>Key Reasoning:</strong> زخم مزمن بدون درد در منطقه اندمیک (اصفهان، شیراز، مشهد) با ظاهر کلاسیک (لبه‌های برجسته).</p>
+                    
+
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Basal Cell Carcinoma (BCC):</strong> در کودک ۱۰ ساله بسیار بعید است.</li>
+                        <li><strong>Impetigo (زردزخم):</strong> حاد است، ترشح زردرنگ دارد و سریع گسترش می‌یابد (نه ۲ ماه).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>ارجاع به آزمایشگاه مرکز بهداشت برای تهیه اسمیر (Scraping) و دیدن اجسام لیشمن (Amastigote).</li>
+                        <li>درمان در ضایعات کوچک (&lt;3cm) و تعداد کم (&lt;4) موضعی است.</li>
+                    </ul>
+
+                    <h4>Local Treatment Strategy:</h4>
+                    <p>تزریق گلوکانتیم (Glucantime) داخل ضایعه (Intralesional) درمان انتخابی است. معمولاً توسط پزشک عمومی انجام نمی‌شود و ارجاع می‌شود، اما تشخیص با شماست.</p>
+
+                    <div class="rx-box">
+                        Consultation Sheet:<br>
+                        جهت تایید تشخیص سالک (Smear) و انجام کرایوتراپی یا تزریق گلوکانتیم.<br>
+                        (ارجاع به مرکز درمان سالک / متخصص پوست)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> تجویز آنتی‌بیوتیک خوراکی یا پماد تتراسایکلین برای ماه‌ها! این کار فقط زمان طلایی را می‌کشد و جای زخم (اسکار) بدتری به جا می‌گذارد.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. گازگرفتگی سگ خانگی (The Dog Bite)</h3>
+                    <div>
+                        <span class="tag">Emergency</span>
+                        <span class="tag">Any Age</span>
+                        <span class="tag">Prevention</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۲۵ ساله که توسط سگ نگهبان کارگاه (که واکسیناسیون نامشخص دارد) از ناحیه ساق پا گاز گرفته شده. زخم سطحی است و خونریزی مختصر دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>خراشیدگی پوست (Abrasion) و یک سوراخ کوچک دندان.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">مهمترین اقدام اولیه در مطب و دستورالعمل واکسیناسیون هاری در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: حیوان‌گزیدگی (خطر هاری - Rabies Risk)</h3>
+                    <p><strong>Key Reasoning:</strong> هرگونه گازگرفتگی توسط پستانداران (سگ، گربه، شغال) در ایران باید "هار" تلقی شود مگر خلافش ثابت شود.</p>
+                    
+                    <h4>Management Algorithm (Step-by-Step):</h4>
+                    <ol>
+                        <li><strong>شستشو (حیاتی‌ترین مرحله):</strong> شستشوی زخم با آب و صابون فراوان به مدت <strong>۱۵ تا ۲۰ دقیقه</strong>. این کار بار ویروسی را به شدت کم می‌کند.</li>
+                        <li>ضدعفونی با بتادین یا الکل.</li>
+                        <li><strong>بخیه زدن ممنوع است</strong> (مگر در موارد خاص زیبایی یا خونریزی شدید، که آن هم باید شل زده شود).</li>
+                    </ol>
+
+                    <h4>Local Treatment Strategy (Iran):</h4>
+                    <p>ارجاع فوری به "مرکز درمان پیشگیری هاری" (در هر شهرستان ۲۴ ساعته فعال است). تزریق واکسن کزاز (Tetanus) اگر بیش از ۵ سال گذشته باشد.</p>
+                    <p>رژیم واکسن در ایران (انستیتو پاستور): ۳ نوبتی (روز ۰-۳-۷) یا ۴ نوبتی.</p>
+
+                    <div class="rx-box">
+                        1. Wash w/ Soap &amp; Water x 15 min (انجام شد)<br>
+                        2. Amp Tetanus (T.d) 0.5 cc IM (Stat)<br>
+                        3. Referral to Rabies Center (فوری جهت واکسن و سرم هاری)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> بخیه زدن زخم حیوان‌گزیدگی! این کار ویروس را در عصب حبس می‌کند. زخم باید باز بماند.</p>
+                    <p><strong>Patient Ed:</strong> "هاری درمان ندارد و ۱۰۰٪ کشنده است. همین الان به مرکز بهداشت بروید. شستشو را دست کم نگیرید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. پای قرمز و متورم (The Red Leg)</h3>
+                    <div>
+                        <span class="tag">Urgent</span>
+                        <span class="tag">Middle Age</span>
+                        <span class="tag">Skin Infection</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۵۰ ساله دیابتی، با تورم، قرمزی و درد ساق پای چپ از ۲ روز پیش مراجعه کرده. سابقه ضربه خفیف داشته. تب ۳۸ درجه دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>اریتم منتشر در ساق پا، گرم در لمس، حدود نامشخص (Unclear borders). تندرنس دارد. نبض‌های محیطی لمس می‌شوند.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و آنتی‌بیوتیک خط اول خوراکی؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: سلولیت (Cellulitis)</h3>
+                    <p><strong>Key Reasoning:</strong> قرمزی گرم و دردناک با حدود نامشخص (برخلاف اریسیپل که حدود مشخص دارد) + تب + زمینه دیابت.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>DVT (لخته خون):</strong> معمولاً قرمزی و تب شدید ندارد (مگر همراه با فلبیت). درد ساق با دورسی‌فلکسیون (Homan's sign) ممکن است مثبت باشد.</li>
+                        <li><strong>Stasis Dermatitis:</strong> دو طرفه است، مزمن است و تب ندارد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>مارک کردن حدود قرمزی با خودکار (برای پایش پیشرفت).</li>
+                        <li>بالا نگه داشتن عضو (Elevation).</li>
+                        <li>درمان عفونت قارچی لای انگشتان پا (محل ورود باکتری).</li>
+                    </ul>
+
+                    <h4>Local Treatment Strategy:</h4>
+                    <p>پوشش بر ضد استرپتوکوک و استافیلوکوک (MSSA). سفالکسین یا کلوگزاسیلین خط اول هستند. اگر شک به MRSA باشد (سابقه بستری، زندان)، کوتریموکسازول یا کلیندامایسین اضافه می‌شود.</p>
+
+                    <div class="rx-box">
+                        1. Cap Cephalexin 500 mg<br>
+                        No: 28<br>
+                        دستور: هر ۶ ساعت یک عدد (تا ۷ روز).<br><br>
+                        2. Cap Naproxen 250 mg (جهت درد و التهاب)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> عدم درمان "Tinea Pedis" (قارچ لای انگشت پا). اگر دروازه ورود میکروب بسته نشود، سلولیت عود می‌کند.</p>
+                    <p><strong>Referral:</strong> اگر بیمار تب بالا، لرز شدید، تاول (Bullae) یا کرپیتاسیون داشت -&gt; بستری فوری (خطر فاشئیت نکروزان).</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. گلودرد چرکی بدون سرفه (The Classic Throat)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Young Adult</span>
+                        <span class="tag">Upper Respiratory</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>پسر ۱۸ ساله‌ای با شروع ناگهانی گلودرد شدید و تب ۳۹ درجه مراجعه کرده. سرفه، آبریزش بینی و کونژنکتیویت ندارد. بلع دردناک است.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>اگزودای سفید روی لوزه‌ها (Tonsillar Exudate). پتشی روی کام نرم. لنفادنوپاتی تندر گردنی قدامی.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص شما چیست و دقیق‌ترین درمان در ایران (با توجه به مقاومت‌ها)؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: فارنژیت استرپتوکوکی (Strep Throat)</h3>
+                    <p><strong>Key Reasoning:</strong> معیارهای Centor Score: تب + اگزودا + آدنوپاتی دردناک + <strong>عدم وجود سرفه</strong>. (امتیاز ۴ از ۴ = درمان آنتی‌بیوتیکی تجربی).</p>
+                    
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Infectious Mononucleosis:</strong> معمولاً اسپلنومگالی (بزرگی طحال) و لنفادنوپاتی گردنی خلفی دارد و شروع تدریجی‌تر است.</li>
+                        <li><strong>Viral Pharyngitis:</strong> با سرفه، آبریزش بینی و علائم سرماخوردگی همراه است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>نیاز به کشت گلو در بزرگسالان با علائم تیپیک نیست (مگر شک به مقاومت یا عود).</li>
+                        <li>هیدراتاسیون و قرقره آب نمک.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p><strong>هشدار مقاومت:</strong> مقاومت استرپتوکوک به <strong>آزیترومایسین و اریترومایسین</strong> در ایران بالاست. درمان انتخابی پنی‌سیلین است. اگر بیمار تزریقی قبول نمی‌کند، آموکسی‌سیلین خوراکی.</p>
+
+                    <div class="rx-box">
+                        Amp Penicillin 6.3.3 (800,000 U)<br>
+                        No: 1<br>
+                        دستور: عضلانی عمیق با تست حساسیت.<br>
+                        <br>
+                        <em>Alternative (Oral):</em><br>
+                        Cap Amoxicillin 500 mg | No: 20 | هر ۸ ساعت
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> تجویز آمپی‌سیلین یا آموکسی‌سیلین در بیماری که مونوکلئوز دارد باعث راش پوستی شدید می‌شود. اگر شک به "مونو" دارید، پنی‌سیلین بزنید.</p>
+                    <p><strong>Patient Ed:</strong> "این آمپول برای جلوگیری از روماتیسم قلبی ضروری است. حتماً پس از تزریق ۲۰ دقیقه در درمانگاه بمانید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. کمردرد و عرق شبانه (The Unpasteurized Cheese)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Adult</span>
+                        <span class="tag">Zoonosis</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۳۵ ساله دامدار، با شکایت کمردرد شدید و دردهای مفصلی که ۲ ماه طول کشیده. شکایت از تب‌های موج‌دار (Undulating) و تعریق شدید شبانه (بوی کپک) دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>تندرنس روی مهره‌های کمری و مفاصل ساکروایلیاک. هپاتواسپلنومگالی خفیف.</p>
+                    <h4>Lab Data:</h4>
+                    <p>ESR: 60, CRP: Positive.<br>Wright: 1/320, 2ME: 1/160.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص قطعی و رژیم درمانی استاندارد خوراکی در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: بروسلوز (تب مالت) - Brucellosis</h3>
+                    <p><strong>Key Reasoning:</strong> شغل (دامدار) + تعریق شبانه بدبو + کمردرد (ساکروایلیت) + سرولوژی مثبت (رایت &gt; ۱/۸۰ و ۲ME مثبت).</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Tuberculosis (Pott's Disease):</strong> درگیری ستون فقرات می‌دهد اما سیر طولانی‌تر و تخریب مهره‌ای در عکس دارد.</li>
+                        <li><strong>Lumbar Disc Herniation:</strong> تب و تعریق و ESR بالا ندارد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>بررسی درگیری‌های دیگر (اکوکاردیوگرافی اگر سوفل دارد، آنزیم کبد).</li>
+                        <li>درمان باید ترکیبی و طولانی‌مدت باشد.</li>
+                    </ul>
+
+                    <h4>Local Treatment Strategy:</h4>
+                    <p>در ایران رژیم استاندارد سازمان بهداشت جهانی (داکسی‌سایکلین + ریفامپین) برای حداقل ۸ هفته توصیه می‌شود. استرپتومایسین تزریقی جایگزین ریفامپین در موارد شدید است.</p>
+
+                    <div class="rx-box">
+                        1. Cap Doxycycline 100 mg | No: 60 | هر ۱۲ ساعت وسط غذا (با لیوان آب پر)<br>
+                        2. Cap Rifampin 300 mg | No: 60 | هر ۱۲ ساعت (با معده خالی)<br>
+                        <br>
+                        *مدت درمان: حداقل ۸ هفته.
+                    </div>
+
+                    <p><strong>Pitfall:</strong> درمان تک‌دارویی منجر به عود قطعی می‌شود. قطع زود هنگام درمان (به محض قطع تب) شایع‌ترین اشتباه است.</p>
+                    <p><strong>Patient Ed:</strong> "ریفامپین ادرار و اشک شما را نارنجی می‌کند، نترسید. لبنیات محلی نجوشیده دیگر نخورید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. زخم دهانه آتشفشانی (The Volcano Ulcer)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Any Age</span>
+                        <span class="tag">Parasitic</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>دختر ۱۰ ساله اهل اصفهان، با ضایعه پوستی روی ساعد دست راست که از ۲ ماه پیش ایجاد شده و خوب نمی‌شود. ضایعه درد و خارش ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>یک زخم ۲ سانتی‌متری با حاشیه برجسته و سفت (Indurated) و مرکز فرورفته (Crusted). لنفادنوپاتی ندارد.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص بالینی و نحوه مدیریت در سطح GP؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: لیشمانیوز جلدی (سالک) - Cutaneous Leishmaniasis</h3>
+                    <p><strong>Key Reasoning:</strong> زخم مزمن بدون درد در منطقه اندمیک (اصفهان، شیراز، مشهد) با ظاهر کلاسیک (لبه‌های برجسته).</p>
+                    
+
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Basal Cell Carcinoma (BCC):</strong> در کودک ۱۰ ساله بسیار بعید است.</li>
+                        <li><strong>Impetigo (زردزخم):</strong> حاد است، ترشح زردرنگ دارد و سریع گسترش می‌یابد (نه ۲ ماه).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>ارجاع به آزمایشگاه مرکز بهداشت برای تهیه اسمیر (Scraping) و دیدن اجسام لیشمن (Amastigote).</li>
+                        <li>درمان در ضایعات کوچک (&lt;3cm) و تعداد کم (&lt;4) موضعی است.</li>
+                    </ul>
+
+                    <h4>Local Treatment Strategy:</h4>
+                    <p>تزریق گلوکانتیم (Glucantime) داخل ضایعه (Intralesional) درمان انتخابی است. معمولاً توسط پزشک عمومی انجام نمی‌شود و ارجاع می‌شود، اما تشخیص با شماست.</p>
+
+                    <div class="rx-box">
+                        Consultation Sheet:<br>
+                        جهت تایید تشخیص سالک (Smear) و انجام کرایوتراپی یا تزریق گلوکانتیم.<br>
+                        (ارجاع به مرکز درمان سالک / متخصص پوست)
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> تجویز آنتی‌بیوتیک خوراکی یا پماد تتراسایکلین برای ماه‌ها! این کار فقط زمان طلایی را می‌کشد و جای زخم (اسکار) بدتری به جا می‌گذارد.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. گازگرفتگی سگ خانگی (The Dog Bite)</h3>
+                    <div>
+                        <span class="tag">Emergency</span>
+                        <span class="tag">Any Age</span>
+                        <span class="tag">Prevention</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۲۵ ساله که توسط سگ نگهبان کارگاه (که واکسیناسیون نامشخص دارد) از ناحیه ساق پا گاز گرفته شده. زخم سطحی است و خونریزی مختصر دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>خراشیدگی پوست (Abrasion) و یک سوراخ کوچک دندان.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">مهمترین اقدام اولیه در مطب و دستورالعمل واکسیناسیون هاری در ایران؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: حیوان‌گزیدگی (خطر هاری - Rabies Risk)</h3>
+                    <p><strong>Key Reasoning:</strong> هرگونه گازگرفتگی توسط پستانداران (سگ، گربه، شغال) در ایران باید "هار" تلقی شود مگر خلافش ثابت شود.</p>
+                    
+                    <h4>Management Algorithm (Step-by-Step):</h4>
+                    <ol>
+                        <li><strong>شستشو (حیاتی‌ترین مرحله):</strong> شستشوی زخم با آب و صابون فراوان به مدت <strong>۱۵ تا ۲۰ دقیقه</strong>. این کار بار ویروسی را به شدت کم می‌کند.</li>
+                        <li>ضدعفونی با بتادین یا الکل.</li>
+                        <li><strong>بخیه زدن ممنوع است</strong> (مگر در موارد خاص زیبایی یا خونریزی شدید، که آن هم باید شل زده شود).</li>
+                    </ol>
+
+                    <h4>Local Treatment Strategy (Iran):</h4>
+                    <p>ارجاع فوری به "مرکز درمان پیشگیری هاری" (در هر شهرستان ۲۴ ساعته فعال است). تزریق واکسن کزاز (Tetanus) اگر بیش از ۵ سال گذشته باشد.</p>
+                    <p>رژیم واکسن در ایران (انستیتو پاستور): ۳ نوبتی (روز ۰-۳-۷) یا ۴ نوبتی.</p>
+
+                    <div class="rx-box">
+                        1. Wash w/ Soap &amp; Water x 15 min (انجام شد)<br>
+                        2. Amp Tetanus (T.d) 0.5 cc IM (Stat)<br>
+                        3. Referral to Rabies Center (فوری جهت واکسن و سرم هاری)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> بخیه زدن زخم حیوان‌گزیدگی! این کار ویروس را در عصب حبس می‌کند. زخم باید باز بماند.</p>
+                    <p><strong>Patient Ed:</strong> "هاری درمان ندارد و ۱۰۰٪ کشنده است. همین الان به مرکز بهداشت بروید. شستشو را دست کم نگیرید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. پای قرمز و متورم (The Red Leg)</h3>
+                    <div>
+                        <span class="tag">Urgent</span>
+                        <span class="tag">Middle Age</span>
+                        <span class="tag">Skin Infection</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۵۰ ساله دیابتی، با تورم، قرمزی و درد ساق پای چپ از ۲ روز پیش مراجعه کرده. سابقه ضربه خفیف داشته. تب ۳۸ درجه دارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>اریتم منتشر در ساق پا، گرم در لمس، حدود نامشخص (Unclear borders). تندرنس دارد. نبض‌های محیطی لمس می‌شوند.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و آنتی‌بیوتیک خط اول خوراکی؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: سلولیت (Cellulitis)</h3>
+                    <p><strong>Key Reasoning:</strong> قرمزی گرم و دردناک با حدود نامشخص (برخلاف اریسیپل که حدود مشخص دارد) + تب + زمینه دیابت.</p>
+                    
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>DVT (لخته خون):</strong> معمولاً قرمزی و تب شدید ندارد (مگر همراه با فلبیت). درد ساق با دورسی‌فلکسیون (Homan's sign) ممکن است مثبت باشد.</li>
+                        <li><strong>Stasis Dermatitis:</strong> دو طرفه است، مزمن است و تب ندارد.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>مارک کردن حدود قرمزی با خودکار (برای پایش پیشرفت).</li>
+                        <li>بالا نگه داشتن عضو (Elevation).</li>
+                        <li>درمان عفونت قارچی لای انگشتان پا (محل ورود باکتری).</li>
+                    </ul>
+
+                    <h4>Local Treatment Strategy:</h4>
+                    <p>پوشش بر ضد استرپتوکوک و استافیلوکوک (MSSA). سفالکسین یا کلوگزاسیلین خط اول هستند. اگر شک به MRSA باشد (سابقه بستری، زندان)، کوتریموکسازول یا کلیندامایسین اضافه می‌شود.</p>
+
+                    <div class="rx-box">
+                        1. Cap Cephalexin 500 mg<br>
+                        No: 28<br>
+                        دستور: هر ۶ ساعت یک عدد (تا ۷ روز).<br><br>
+                        2. Cap Naproxen 250 mg (جهت درد و التهاب)
+                    </div>
+
+                    <p><strong>Pitfall:</strong> عدم درمان "Tinea Pedis" (قارچ لای انگشت پا). اگر دروازه ورود میکروب بسته نشود، سلولیت عود می‌کند.</p>
+                    <p><strong>Referral:</strong> اگر بیمار تب بالا، لرز شدید، تاول (Bullae) یا کرپیتاسیون داشت -&gt; بستری فوری (خطر فاشئیت نکروزان).</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>1. سردرد یکطرفه ضربان‌دار (The Pounding Headache)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Young Female</span>
+                        <span class="tag">Headache</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۲۶ ساله با شکایت سردردهای تکرارشونده که نیمی از سر را درگیر می‌کند و کیفیت ضربان‌دار (Pulsatile) دارد. با نور و صدا بدتر می‌شود و گاهی تهوع دارد. سردردها ۴ تا ۷۲ ساعت طول می‌کشد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>معاینه عصبی (Neurologic Exam) کاملاً نرمال. فوندوسکوپی نرمال.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص شما و درمان خط اول حمله حاد و پروفیلاکسی؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: میگرن (Migraine Headache)</h3>
+                    <p><strong>Key Reasoning:</strong> معیارهای POUND: Pulsatile, One day duration, Unilateral, Nausea, Disabling. معاینه نرمال رد کننده علل ثانویه است.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Tension Headache:</strong> درد دو طرفه و فشارنده (Band-like) است، تهوع ندارد و با فعالیت بدتر نمی‌شود.</li>
+                        <li><strong>Cluster Headache:</strong> درد بسیار شدید دور چشم، مدت کوتاه (۱۵-۱۸۰ دقیقه) و همراه با آبریزش بینی/چشم است (در مردان شایع‌تر).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>درمان حمله حاد (Abortive): NSAID یا تریپتان‌ها.</li>
+                        <li>پروفیلاکسی (اگر حملات &gt; ۳-۴ بار در ماه): پروپرانولول یا نورتریپتیلین.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>ریزاتریپتان (Rizatrips) ۵ و ۱۰ میلی‌گرم در ایران موجود و موثر است. سوماتریپتان هم گزینه‌ی رایجی است.</p>
+
+                    <div class="rx-box">
+                        1. Tab Rizatriptan 10 mg (Rizatrips)<br>
+                        No: 6<br>
+                        دستور: در شروع سردرد یک عدد. اگر خوب نشد، ۲ ساعت بعد تکرار شود (حداکثر ۲ عدد در روز).<br><br>
+                        2. Tab Propranolol 20 mg (جهت پیشگیری)<br>
+                        No: 100<br>
+                        دستور: هر ۱۲ ساعت یک عدد (پایش فشار و ضربان).
+                    </div>
+
+                    <p><strong>Pitfall:</strong> تجویز مسکن‌های مخدر (کدئین/ترامادول) برای میگرن. این کار باعث "سردرد ناشی از مصرف بیش از حد دارو" (Medication Overuse Headache) می‌شود.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>2. کجی ناگهانی صورت (The Twisted Face)</h3>
+                    <div>
+                        <span class="tag">Urgent</span>
+                        <span class="tag">Adult</span>
+                        <span class="tag">Cranial Nerve</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۴۰ ساله که صبح بیدار شده و متوجه شده سمت راست صورتش حرکت نمی‌کند. نمی‌تواند چشم راستش را ببندد و آب از گوشه لبش می‌ریزد. حس صورت نرمال است.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>فلج کامل نیمه راست صورت (هم پیشانی و هم پایین صورت). Bell's Phenomenon مثبت (چرخش چشم به بالا هنگام تلاش برای بستن). گوش و کانال گوش خارجی نرمال (بدون ضایعه هرپسی).</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص دقیق (تمایز از سکته) و درمان طلایی در ۳ روز اول؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: فلج بل (Bell's Palsy)</h3>
+                    <p><strong>Key Reasoning:</strong> فلج عصب ۷ محیطی (LMN) که <strong>پیشانی را هم درگیر می‌کند</strong>. در سکته مغزی (UMN)، عضله فرونتالیس (پیشانی) به دلیل عصب‌دهی دوطرفه سالم می‌ماند و بیمار می‌تواند ابرو بالا بیندازد.</p>
+                    
+
+[Image of facial nerve palsy types]
+
+
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Stroke (CVA):</strong> فقط پایین صورت فلج می‌شود (پیشانی چین می‌خورد) + معمولاً علائم دیگر (ضعف دست/پا) دارد.</li>
+                        <li><strong>Ramsay Hunt Syndrome:</strong> همراه با تاول‌های دردناک در گوش و کانال گوش (هرپس زوستر) است.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>محافظت از چشم (بسیار حیاتی): اشک مصنوعی و پماد چشمی و بستن چشم در شب.</li>
+                        <li>کورتیکواستروئید با دوز بالا (اگر زیر ۷۲ ساعت مراجعه کرده).</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>پردنیزولون ۵۰ میلی‌گرم (معادل ۱mg/kg) درمان اصلی است. آسیکلوویر اثر ثابت شده قوی ندارد مگر شک به رامسی هانت باشد، اما برخی پزشکان تجویز می‌کنند.</p>
+
+                    <div class="rx-box">
+                        1. Tab Prednisolone 50 mg<br>
+                        No: 10<br>
+                        دستور: روزانه یک عدد صبح‌ها به مدت ۵ روز، سپس ۵ روز نصف قرص.<br><br>
+                        2. Artifical Tears (اشک مصنوعی) | هر ۴ ساعت<br>
+                        3. Eye Ointment Tetracycline (پماد چشمی ساده) | شب‌ها داخل چشم
+                    </div>
+
+                    <p><strong>Don't Miss:</strong> عدم محافظت از قرنیه! بیمار چون چشمش بسته نمی‌شود، در خطر زخم قرنیه و نابینایی است.</p>
+                    <p><strong>Patient Ed:</strong> "نگران نباشید، این سکته مغزی نیست. چشم شما شب‌ها باز می‌ماند، حتماً با چسب ضدحساسیت پلک را روی هم چسب بزنید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>3. گیجی با چرخش سر (The Spinning Room)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Elderly</span>
+                        <span class="tag">Vestibular</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۶۵ ساله با شکایت سرگیجه شدید چرخشی (Vertigo) که فقط وقتی در رختخواب غلت می‌زند یا سرش را بالا می‌گیرد ایجاد می‌شود. هر حمله کمتر از ۱ دقیقه طول می‌کشد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>معاینه عصبی نرمال. مانور دیکس-هالپایک (Dix-Hallpike) باعث ایجاد نیستاگموس چرخشی و سرگیجه شدید می‌شود که بعد از ۳۰ ثانیه قطع می‌شود.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و درمان غیردارویی اصلی؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: سرگیجه خوش‌خیم وضعیتی (BPPV)</h3>
+                    <p><strong>Key Reasoning:</strong> سرگیجه کوتاه مدت (&lt;۱ دقیقه) که فقط با تغییر پوزیشن سر تحریک می‌شود (Triggered). مانور دیکس-هالپایک مثبت تشخیص را قطعی می‌کند.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Vestibular Neuritis:</strong> سرگیجه مداوم (چند روزه) است، نه حمله‌ای کوتاه. با حرکت سر بدتر می‌شود اما در استراحت هم وجود دارد.</li>
+                        <li><strong>Meniere's Disease:</strong> سرگیجه طولانی‌تر (ساعت‌ها) + وزوز گوش (Tinnitus) + کاهش شنوایی.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>درمان اصلی <strong>مانور Epley</strong> است (جا انداختن سنگ‌ریزه‌های گوش داخلی).</li>
+                        <li>دارو درمانی (بتاهیستین/دیمن‌هیدرینات) نقش کمی دارد و فقط علامتی است.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>بسیاری از بیماران با کیسه‌ای از داروهای بتاهیستین (Betaserc) و سیناریزین می‌آیند که بی‌اثر بوده. انجام مانور Epley در مطب معجزه می‌کند.</p>
+
+                    <div class="rx-box">
+                        1. Epley Maneuver (انجام در مطب)<br>
+                        2. Tab Dimenhydrinate 50 mg<br>
+                        No: 10<br>
+                        دستور: هر ۸ ساعت فقط در صورت تهوع شدید.
+                    </div>
+
+                    <p><strong>Pitfall:</strong> درخواست MRI مغز برای بیماری که علائم تیپیک BPPV دارد. اگر معاینه عصبی و راه رفتن (Gait) نرمال است، تصویربرداری لازم نیست.</p>
+                    <p><strong>Patient Ed:</strong> "کریستال‌های گوش شما جابجا شده. با این حرکات (مانور) آن‌ها را سر جایشان برمی‌گردانیم. تا ۲۴ ساعت آینده سرتان را خم نکنید."</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>4. خواب‌رفتگی شبانه دست (The Numb Fingers)</h3>
+                    <div>
+                        <span class="tag">Routine</span>
+                        <span class="tag">Female 45y</span>
+                        <span class="tag">Peripheral Nerve</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>خانم ۴۵ ساله خانه‌دار، با شکایت خواب‌رفتگی و درد انگشتان شست، اشاره و میانی دست راست. درد شب‌ها او را از خواب بیدار می‌کند و با تکان دادن دست بهتر می‌شود (Flick sign).</p>
+                    <h4>Physical Exam:</h4>
+                    <p>تست Phalen و Tinel در مچ دست مثبت است. آتروفی عضله تنار (کف دست) هنوز ندارد.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و اقدام اولیه غیرجراحی؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: سندرم تونل کارپال (CTS)</h3>
+                    <p><strong>Key Reasoning:</strong> پارستزی در قلمرو عصب مدیان (۳.۵ انگشت اول) + تشدید شبانه + تست‌های تحریکی مثبت.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Cervical Radiculopathy (C6):</strong> درد از گردن به دست تیر می‌کشد و با حرکت گردن بدتر می‌شود.</li>
+                        <li><strong>Diabetic Neuropathy:</strong> معمولاً دوطرفه و "دستکش و جوراب" (Gloves &amp; Stocking) است، نه فقط انگشتان خاص.</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li>آتل‌گیری مچ دست (Wrist Splint) در وضعیت خنثی، بخصوص شب‌ها.</li>
+                        <li>درمان دارویی ضدالتهاب یا گاباپنتین (برای درد نوروپاتیک).</li>
+                        <li>تست نوار عصب و عضله (EMG/NCS) برای تایید شدت.</li>
+                    </ul>
+
+                    <h4>Local Treatment (Iran Context):</h4>
+                    <p>مچ‌بندهای آتل‌دار آماده در داروخانه‌ها موجود است. تجویز گاباپنتین ۱۰۰ یا ۳۰۰ کمک کننده است.</p>
+
+                    <div class="rx-box">
+                        1. Night Wrist Splint (مچ‌بند آتل‌دار)<br>
+                        No: 1<br>
+                        دستور: هر شب موقع خواب بسته شود.<br><br>
+                        2. Cap Gabapentin 100 mg<br>
+                        No: 50<br>
+                        دستور: ۳ شب اول شبی ۱ عدد، سپس شبی ۲ عدد.
+                    </div>
+
+                    <p><strong>Referral:</strong> اگر آتروفی عضلانی دیده شد یا به درمان ۶ هفته‌ای اسپیلنت پاسخ نداد -&gt; ارجاع به ارتوپد/جراح دست.</p>
+                </div>
+            </div>
+        </div>
+<div class="scene" style="display: block;">
+            <div class="card">
+                <div class="card-face card-front">
+                    <h3>5. ضعف گذرا و خطر سکته (The Warning Shot)</h3>
+                    <div>
+                        <span class="tag">Emergency</span>
+                        <span class="tag">Elderly Male</span>
+                        <span class="tag">Vascular</span>
+                    </div>
+                    <h4>Scenario:</h4>
+                    <p>آقای ۷۰ ساله دیابتی، می‌گوید دیروز برای ۱۵ دقیقه دست راستش بی‌حس و کلامش سنگین شده و سپس کاملاً خوب شده. الان هیچ علامتی ندارد.</p>
+                    <h4>Physical Exam:</h4>
+                    <p>فشار خون ۱۶۰/۹۰. معاینه عصبی در حال حاضر کاملاً نرمال است. سمع کاروتید سوفل دارد.</p>
+                    <h4>The Question:</h4>
+                    <p class="highlight">تشخیص و اقدام حیاتی برای پیشگیری از فاجعه؟</p>
+                </div>
+                <div class="card-face card-back">
+                    <button class="btn-copy" onclick="copyText(this)">کپی نسخه</button>
+                    <h3>تشخیص: حمله ایسکمیک گذرا (TIA)</h3>
+                    <p><strong>Key Reasoning:</strong> نقص عصبی فوکال (ضعف دست/تکلم) با منشاء عروقی که کمتر از ۲۴ ساعت (معمولا &lt;۱ ساعت) طول کشیده و کاملاً برگشته است.</p>
+                    
+                    <h4>Differential Diagnosis:</h4>
+                    <ul>
+                        <li><strong>Seizure (Todd's Paralysis):</strong> معمولاً با حرکات تشنجی شروع می‌شود و بعد ضعف می‌دهد.</li>
+                        <li><strong>Hypoglycemia:</strong> قند خون پایین می‌تواند علائم فوکال شبیه سکته بدهد (حتما گلوکومتر چک شود).</li>
+                    </ul>
+
+                    <h4>Management Algorithm:</h4>
+                    <ul>
+                        <li><strong>خطر سکته:</strong> ریسک سکته کامل در ۴۸ ساعت آینده بسیار بالاست (ABCD2 Score).</li>
+                        <li>شروع فوری Anti-platelet دوگانه (DAPT) یا تکی.</li>
+                        <li>بررسی کاروتید (داپلر) و قلب (اکو).</li>
+                    </ul>
+
+                    <h4>Prescription (Iran Context):</h4>
+                    <p>اگر بیمار کاندید ترومبولیز نیست (چون علائمش خوب شده)، لودینگ آسپرین و پلاویکس (کلوپیدوگرل) و استاتین استاندارد است.</p>
+
+                    <div class="rx-box">
+                        1. Tab ASA 325 mg (Stat) then 80 mg daily<br>
+                        2. Tab Clopidogrel 300 mg (Stat) then 75 mg daily<br>
+                        3. Tab Atorvastatin 40 mg daily<br>
+                        4. Referral: بستری جهت بررسی (Work-up) سکته.
+                    </div>
+
+                    <p><strong>Pitfall:</strong> فرستادن بیمار به خانه با گفتن "خدا رو شکر که رد شد"! TIA یک اورژانس پزشکی است و بیمار باید بستری و بررسی شود.</p>
+                    <p><strong>Patient Ed:</strong> "این یک زنگ خطر جدی بود. اگر درمان نشود، احتمال فلج دائم در روزهای آینده زیاد است."</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --------------------------------------------------------
+        // اسکریپت تنظیم ارتفاع هوشمند (Auto-Resize Script)
+        // --------------------------------------------------------
+        function adjustCardHeights() {
+            const scenes = document.querySelectorAll('.scene');
+            const counter = document.getElementById('counter');
+            
+            counter.innerText = "تعداد: " + scenes.length;
+
+            scenes.forEach(scene => {
+                const front = scene.querySelector('.card-front');
+                const back = scene.querySelector('.card-back');
+                
+                // محاسبه ارتفاع محتوا به صورت موقت
+                // ما باید ببینیم کدام طرف کارت (سوال یا جواب) متن بیشتری دارد
+                // و ارتفاع کارت را بر اساس بلندترین طرف تنظیم کنیم
+                
+                // 1. کلون کردن برای اندازه گیری دقیق بدون تاثیر CSS فعلی
+                const frontClone = front.cloneNode(true);
+                const backClone = back.cloneNode(true);
+                
+                frontClone.style.cssText = "position:absolute; visibility:hidden; width:" + scene.clientWidth + "px; height:auto;";
+                backClone.style.cssText = "position:absolute; visibility:hidden; width:" + scene.clientWidth + "px; height:auto;";
+                
+                document.body.appendChild(frontClone);
+                document.body.appendChild(backClone);
+                
+                const hFront = frontClone.scrollHeight;
+                const hBack = backClone.scrollHeight;
+                
+                document.body.removeChild(frontClone);
+                document.body.removeChild(backClone);
+                
+                // 2. انتخاب بلندترین ارتفاع + کمی فضای اضافه
+                const maxHeight = Math.max(hFront, hBack) + 20; 
+                
+                // 3. اعمال ارتفاع به کانتینر اصلی
+                scene.style.height = maxHeight + "px";
+            });
+        }
+
+        // اجرا هنگام لود و تغییر سایز صفحه
+        window.addEventListener('load', adjustCardHeights);
+        window.addEventListener('resize', adjustCardHeights);
+        
+        // اطمینان از اجرا پس از لود فونت ها
+        setTimeout(adjustCardHeights, 500); 
+        setTimeout(adjustCardHeights, 2000); 
+
+        // لاجیک چرخش
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.btn-copy')) return;
+            const card = e.target.closest('.card');
+            if (card) { card.classList.toggle('is-flipped'); }
+        });
+
+        // لاجیک کپی
+        function copyText(btn) {
+            if (event) event.stopPropagation();
+            const cardBack = btn.closest('.card-back');
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = cardBack.innerHTML;
+            const btnInTemp = tempDiv.querySelector('.btn-copy');
+            if(btnInTemp) btnInTemp.remove();
+            const textToCopy = tempDiv.innerText.trim();
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy)
+                    .then(() => showSuccess(btn))
+                    .catch(() => iosFallbackCopy(textToCopy, btn));
+            } else {
+                iosFallbackCopy(textToCopy, btn);
+            }
+        }
+
+        function iosFallbackCopy(text, btn) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed"; textArea.style.left = "-9999px";
+            textArea.setAttribute("readonly", "");
+            document.body.appendChild(textArea);
+            const range = document.createRange();
+            range.selectNodeContents(textArea);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            textArea.setSelectionRange(0, 999999);
+            try { document.execCommand('copy'); showSuccess(btn); } catch (e) {}
+            document.body.removeChild(textArea);
+        }
+
+        function showSuccess(btn) {
+            const originalText = btn.innerHTML;
+            btn.innerHTML = "✅";
+            btn.style.color = "green";
+            setTimeout(() => { btn.innerHTML = originalText; btn.style.color = "#007aff"; }, 1500);
+        }
+    </script>
+</body>
+</html>
